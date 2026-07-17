@@ -1,0 +1,134 @@
+html,
+body {
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  overflow: hidden;
+  background: #02131c;
+  color: #eaf8ff;
+  font-family: Arial, Helvetica, sans-serif;
+  user-select: none;
+}
+
+#game {
+  display: block;
+  width: 100vw;
+  height: 100vh;
+  cursor: crosshair;
+}
+
+#hud {
+  position: fixed;
+  inset: 18px 22px auto auto;
+  min-width: 220px;
+  pointer-events: none;
+  text-align: right;
+  text-shadow: 0 2px 8px rgba(0, 0, 0, 0.75);
+}
+
+#speed {
+  position: fixed;
+  top: 14px;
+  left: 50%;
+  transform: translateX(-50%);
+  color: #ff2b20;
+  font-weight: 800;
+  font-size: clamp(28px, 4vw, 54px);
+  letter-spacing: 0;
+  line-height: 1;
+}
+
+#lengthStat {
+  position: fixed;
+  top: clamp(48px, 7vw, 72px);
+  left: 50%;
+  transform: translateX(-50%);
+  color: rgba(235, 249, 255, 0.92);
+  font-size: clamp(13px, 1.5vw, 20px);
+  font-weight: 800;
+  letter-spacing: 0;
+}
+
+.bars {
+  display: grid;
+  gap: 8px;
+}
+
+.bar {
+  position: relative;
+  width: 220px;
+  height: 14px;
+  margin-left: auto;
+  overflow: hidden;
+  border: 1px solid rgba(226, 247, 255, 0.55);
+  background: rgba(2, 14, 22, 0.58);
+  box-shadow: inset 0 0 12px rgba(0, 0, 0, 0.55), 0 4px 18px rgba(0, 0, 0, 0.22);
+}
+
+.bar span {
+  position: absolute;
+  left: 8px;
+  top: -18px;
+  color: rgba(234, 248, 255, 0.8);
+  font-size: 10px;
+  font-weight: 700;
+}
+
+.bar i {
+  display: block;
+  width: 100%;
+  height: 100%;
+  background: linear-gradient(90deg, #9e1717, #ff3d32 60%, #ffd2d0);
+}
+
+.bar.energy i {
+  background: linear-gradient(90deg, #006d9b, #2dc5ff 60%, #d6f6ff);
+}
+
+#stateLine {
+  margin-top: 10px;
+  color: rgba(234, 248, 255, 0.78);
+  font-size: 12px;
+  font-weight: 700;
+}
+
+#startOverlay {
+  position: fixed;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  background: radial-gradient(circle at 50% 40%, rgba(18, 75, 96, 0.42), rgba(0, 8, 13, 0.86) 64%);
+}
+
+#startOverlay.hidden {
+  display: none;
+}
+
+#startOverlay div {
+  max-width: 620px;
+  padding: 0 24px;
+  text-align: center;
+}
+
+#startOverlay h1 {
+  margin: 0 0 10px;
+  font-size: clamp(36px, 7vw, 82px);
+  letter-spacing: 0;
+}
+
+#startOverlay p {
+  margin: 0 0 24px;
+  color: rgba(234, 248, 255, 0.86);
+  font-size: 16px;
+  line-height: 1.55;
+}
+
+#startButton {
+  border: 1px solid rgba(225, 248, 255, 0.85);
+  background: rgba(7, 34, 48, 0.82);
+  color: #f2fbff;
+  padding: 11px 34px;
+  font-size: 16px;
+  font-weight: 800;
+  cursor: pointer;
+}

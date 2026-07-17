@@ -1,0 +1,2222 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Great White Hunter - Standalone</title>
+  <style>
+    html, body {
+      width: 100%;
+      height: 100%;
+      margin: 0;
+      overflow: hidden;
+      background: #03131d;
+      color: #eefbff;
+      font-family: Arial, Helvetica, sans-serif;
+      user-select: none;
+    }
+    canvas {
+      display: block;
+      width: 100vw;
+      height: 100vh;
+      cursor: crosshair;
+    }
+    #speed {
+      position: fixed;
+      top: 14px;
+      left: 50%;
+      transform: translateX(-50%);
+      color: #ff2b20;
+      font-size: clamp(30px, 4vw, 56px);
+      line-height: 1;
+      font-weight: 900;
+      text-shadow: 0 3px 12px rgba(0,0,0,.75);
+      pointer-events: none;
+    }
+    #length {
+      position: fixed;
+      top: clamp(50px, 7vw, 74px);
+      left: 50%;
+      transform: translateX(-50%);
+      color: rgba(237,250,255,.92);
+      font-size: clamp(14px, 1.6vw, 20px);
+      font-weight: 800;
+      text-shadow: 0 3px 12px rgba(0,0,0,.75);
+      pointer-events: none;
+    }
+    #hud {
+      position: fixed;
+      top: 20px;
+      right: 22px;
+      width: 230px;
+      pointer-events: none;
+      text-shadow: 0 2px 8px rgba(0,0,0,.75);
+    }
+    .label {
+      margin: 0 0 4px;
+      color: rgba(237,250,255,.82);
+      font-size: 11px;
+      font-weight: 800;
+      text-align: right;
+    }
+    .bar {
+      height: 15px;
+      margin-bottom: 12px;
+      border: 1px solid rgba(230,248,255,.6);
+      background: rgba(1,13,20,.62);
+      box-shadow: inset 0 0 12px rgba(0,0,0,.6);
+      overflow: hidden;
+    }
+    .bar i {
+      display: block;
+      width: 100%;
+      height: 100%;
+      background: linear-gradient(90deg, #9c1414, #ff3f35 65%, #ffd7d3);
+    }
+    #energy i {
+      background: linear-gradient(90deg, #0072a8, #29c8ff 65%, #d7f7ff);
+    }
+    #mode {
+      color: rgba(237,250,255,.78);
+      font-size: 12px;
+      font-weight: 800;
+      text-align: right;
+    }
+    #start {
+      position: fixed;
+      inset: 0;
+      display: grid;
+      place-items: center;
+      background: radial-gradient(circle at 50% 38%, rgba(19,88,112,.42), rgba(0,8,13,.9) 66%);
+    }
+    #start.hidden {
+      display: none;
+    }
+    #start div {
+      max-width: 920px;
+      padding: 0 24px;
+      text-align: center;
+    }
+    .data-grid {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 12px;
+      margin: 24px 0;
+      text-align: left;
+    }
+    .data-card {
+      min-height: 112px;
+      padding: 14px;
+      border: 1px solid rgba(210,240,247,.28);
+      background: rgba(2,22,32,.72);
+    }
+    .data-card h2 { margin: 0 0 8px; font-size: 15px; color: #9de7f4; }
+    .data-card p { margin: 0; font-size: 12px; line-height: 1.45; color: rgba(237,250,255,.78); }
+    #death {
+      position: fixed;
+      inset: 0;
+      display: none;
+      place-items: center;
+      z-index: 12;
+      background: rgba(3,7,11,.82);
+      text-align: center;
+    }
+    #death .death-box { padding: 28px; border: 1px solid rgba(255,220,220,.42); background: rgba(20,8,12,.86); }
+    #death h1 { margin-bottom: 8px; color: #ff5148; }
+    #death p { margin-bottom: 20px; }
+    @media (max-width: 720px) { .data-grid { grid-template-columns: 1fr; } .data-card { min-height: 0; } }
+    h1 {
+      margin: 0 0 10px;
+      font-size: clamp(40px, 7vw, 86px);
+    }
+    p {
+      margin: 0 0 24px;
+      color: rgba(237,250,255,.86);
+      line-height: 1.55;
+    }
+    button {
+      border: 1px solid rgba(230,248,255,.85);
+      background: rgba(6,34,48,.86);
+      color: #f2fbff;
+      padding: 12px 38px;
+      font-size: 16px;
+      font-weight: 900;
+      cursor: pointer;
+    }
+    #error {
+      position: fixed;
+      inset: 0;
+      display: none;
+      padding: 24px;
+      background: #03131d;
+      color: #fff;
+      white-space: pre-wrap;
+      font: 16px Arial;
+      z-index: 20;
+    }
+  </style>
+</head>
+<body>
+  <canvas id="game"></canvas>
+  <div id="speed">0.00 MPH</div>
+  <div id="length">3.05 M</div>
+  <div id="hud">
+    <div class="label">HEALTH</div>
+    <div class="bar" id="health"><i></i></div>
+    <div class="label">BURST</div>
+    <div class="bar" id="energy"><i></i></div>
+    <div id="mode">SIDE VIEW - Q SCOUT</div>
+  </div>
+  <div id="start">
+    <div>
+      <h1>Great White Hunter</h1>
+      <p>Mouse steers. Hold left mouse to open jaws, release to bite. Hold right mouse to burst. Q switches scout view.</p>
+      <div class="data-grid">
+        <section class="data-card"><h2>YOUR GREAT WHITE</h2><p>Start length: 3.048 M<br>Maximum length: 6.10 M<br>Burst distance: 110 M</p></section>
+        <section class="data-card"><h2>ORCA</h2><p>Group predator. Hunts sharks, dolphins and sea lions. Strong impact attacks and deep-water pursuit.</p></section>
+        <section class="data-card"><h2>SEA LION</h2><p>Surface hunter with fast acceleration. It can leap behind a predator and call nearby sea lions.</p></section>
+        <section class="data-card"><h2>DOLPHIN POD</h2><p>Usually 3-5 dolphins. They leap near the surface and surround small fish before feeding.</p></section>
+        <section class="data-card"><h2>DEEP WRECK BOSS</h2><p>Rare deep-sea threat with thick health, tentacles, rocks and wooden projectiles.</p></section>
+        <section class="data-card"><h2>CONTROLS</h2><p>Mouse: steer<br>Left: bite<br>Right: burst<br>W: use / enter pipe<br>A: drop tool<br>Q: view</p></section>
+      </div>
+      <button id="startBtn">START</button>
+    </div>
+  </div>
+  <div id="death"><div class="death-box"><h1>YOU DIED</h1><p id="deathCause">A dangerous predator got you.</p><button id="restartBtn">RESTART</button></div></div>
+  <pre id="error"></pre>
+  <script>
+  "use strict";
+  window.onerror = function (msg, src, line, col, err) {
+    var box = document.getElementById("error");
+    box.style.display = "block";
+    box.textContent = (err && err.stack) ? err.stack : (msg + " at " + line + ":" + col);
+  };
+
+  (function () {
+    var canvas = document.getElementById("game");
+    var ctx = canvas.getContext("2d", { alpha: false });
+    var speedEl = document.getElementById("speed");
+    var lengthEl = document.getElementById("length");
+    var healthFill = document.querySelector("#health i");
+    var energyFill = document.querySelector("#energy i");
+    var modeEl = document.getElementById("mode");
+    var start = document.getElementById("start");
+    var death = document.getElementById("death");
+    var deathCause = document.getElementById("deathCause");
+    var restartBtn = document.getElementById("restartBtn");
+    var started = false;
+    var view = "side";
+    var dpr = 1;
+    var time = 0;
+    var last = performance.now();
+    var mouse = { x: innerWidth / 2 + 200, y: innerHeight / 2 };
+    var leftDown = false;
+    var rightDown = false;
+    var leftReleased = false;
+    var wasBursting = false;
+    var burstKickTimer = 0;
+    var burstTapCount = 0;
+    var burstHoldTime = 0;
+    var burstReleaseTimer = 0;
+    var metersToPixels = 34;
+    var mphPerMS = 2.2369362921;
+
+    var player = {
+      x: 0, y: 260, vx: 0, vy: 0, angle: 0,
+      length: 3.048, eaten: 0, mouth: 0,
+      health: 5, energy: 1, burstUsed: 0, emptyDelay: 0, exhausted: false,
+      speedMS: 0, tail: 0, regen: 0, dead: false, downwardBurst: 0, surfaceJump: 0, surfaceJumpCooldown: 0, jumpHeight: 0,
+      heldItem: null
+    };
+    var fish = [];
+    var orcas = [];
+    var orcaTimer = 0;
+    var orcaEligibleAt = Infinity;
+    var orcaGuaranteedUsed = false;
+    var bosses = [];
+    var bossProjectiles = [];
+    var particles = [];
+    var wreckItems = [];
+    var projectiles = [];
+    var boatProjectiles = [];
+    var boatDivers = [];
+    var shorePeople = [];
+    var fishingBoat = null;
+    var shoreAlarmAt = Infinity;
+    var schoolAnchor = { x: 0, y: 300 };
+    var beachX = 4200;
+    var insideAquariumPipe = false;
+    var pipeProgress = 0;
+    var pipeFish = [];
+    var aquariumNet = { x: 0, y: 0, phase: 0, active: false };
+    var seaLionAlertUntil = 0;
+    var audioCtx = null;
+    var swimOsc = null;
+    var swimGain = null;
+    var swimNoise = null;
+    var swimFilter = null;
+    var wrecks = [
+      { x: 360, y: 2520, w: 980, h: 320 },
+      { x: -980, y: 2360, w: 760, h: 260 },
+      { x: 1280, y: 2720, w: 880, h: 300 }
+    ];
+
+    function clamp(v, a, b) { return Math.max(a, Math.min(b, v)); }
+    function lerp(a, b, t) { return a + (b - a) * t; }
+    function rand(a, b) { return a + Math.random() * (b - a); }
+    function angleTo(x, y) { return Math.atan2(y, x); }
+    function angleDelta(a, b) {
+      var d = (b - a + Math.PI) % (Math.PI * 2) - Math.PI;
+      return d < -Math.PI ? d + Math.PI * 2 : d;
+    }
+    function dist(a, b) {
+      var dx = a.x - b.x, dy = a.y - b.y;
+      return Math.sqrt(dx * dx + dy * dy);
+    }
+    function chancePerSecond(chance, dt) {
+      return Math.random() < 1 - Math.pow(1 - chance, dt);
+    }
+    function growthT() { return clamp(player.eaten / 52, 0, 1); }
+    function cruiseSpeed() { return lerp(.98, 1.05, growthT()); }
+    function burstSpeed() { return lerp(11.4, 15.12 / mphPerMS, growthT()); }
+    function accelTime() { return lerp(1.35, 1.0, growthT()); }
+    function radius(o) { return o.length * metersToPixels * .35; }
+
+    function creatureColor(kind) {
+      if (kind === "tuna") return "#3f6f94";
+      if (kind === "turtle") return "#5d846c";
+      if (kind === "ray") return "#647d8e";
+      if (kind === "jelly") return "#c9d8ee";
+      if (kind === "rival") return "#8298a5";
+      if (kind === "hunter") return "#7899a8";
+      return "#a8ccd5";
+    }
+
+    function resize() {
+      dpr = Math.min(devicePixelRatio || 1, 2);
+      canvas.width = Math.floor(innerWidth * dpr);
+      canvas.height = Math.floor(innerHeight * dpr);
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      particles = [];
+      for (var i = 0; i < 150; i++) {
+        particles.push({ x: Math.random() * innerWidth, y: Math.random() * innerHeight, z: Math.random(), r: rand(.4, 2.1) });
+      }
+    }
+
+    function spawn(kind) {
+      var side = Math.random() < .5 ? -1 : 1;
+      var len = rand(.38, 1.5);
+      var spawnX = player.x + side * rand(innerWidth * .65, innerWidth * 1.15);
+      var spawnY = clamp(player.y + rand(-460, 460), 70, 1900);
+      if (kind === "school") {
+        spawnX = schoolAnchor.x + rand(-190, 190);
+        spawnY = schoolAnchor.y + rand(-110, 110);
+      }
+      if (kind === "seaLion") {
+        spawnX = beachX + rand(-620, 620);
+        spawnY = rand(55, 105);
+        len = rand(1.7, 2.25);
+      }
+      if (kind === "dolphin") {
+        spawnX = player.x + rand(-520, 520);
+        spawnY = rand(55, 150);
+        len = rand(2.1, 3.1);
+      }
+      if (kind === "hunter") len = rand(1.7, Math.max(2.25, player.length * .82));
+      if (kind === "big" || kind === "tuna") { kind = "tuna"; len = rand(3.35, 5.7); }
+      if (kind === "turtle") len = rand(.9, 1.8);
+      if (kind === "ray") len = rand(1.2, 2.4);
+      if (kind === "jelly") len = rand(.45, .9);
+      if (kind === "rival") len = rand(player.length * .9, Math.min(6.1, player.length * 1.18));
+      if (kind === "smallShark") { kind = "rival"; len = rand(3.05, 3.35); }
+      if (kind === "largeShark") { kind = "rival"; len = rand(5.3, 6.1); }
+      fish.push({
+        kind: kind,
+        x: spawnX,
+        y: spawnY,
+        vx: side > 0 ? -rand(40, 95) : rand(40, 95),
+        vy: rand(-25, 25),
+        angle: side > 0 ? Math.PI : 0,
+        length: len,
+        health: kind === "seaLion" ? 5 : Math.max(1, len * .9),
+        energy: rand(.55, 1),
+        baseSpeed: kind === "school" ? rand(.4, .85) : kind === "hunter" ? rand(.9, 1.5) : kind === "tuna" ? rand(1.2, 2.2) : kind === "turtle" ? rand(.4, .8) : kind === "ray" ? rand(.55, 1.1) : kind === "jelly" ? rand(.15, .4) : kind === "seaLion" ? rand(1.4, 2.3) : kind === "dolphin" ? rand(2.1, 3.2) : rand(1.4, 2.2),
+        state: "roam",
+        stun: 0,
+        tail: rand(0, 6.28),
+        leave: false,
+        surfaceJump: 0,
+        jumpHeight: 0,
+        growthReward: kind === "seaLion" ? 3.6 : 0,
+        leap: 0,
+        dolphinGroup: kind === "dolphin" ? "pod-" + Math.floor(Math.random() * 100000) : null,
+        dolphinSlot: 0,
+        dolphinMaxSpeed: kind === "dolphin" ? 22 * 1609.344 / 3600 : 0,
+        preyTarget: null,
+        preyLost: false,
+        annoyed: 0,
+        annoyedPhase: rand(0, 6.28),
+        seaLionHunter: kind === "rival" ? (len < 4 ? Math.random() < .75 : len < 4.7 ? Math.random() < .45 : Math.random() < .95) : false,
+        huntCooldown: 0
+      });
+    }
+
+    function spawnDolphinPod() {
+      var podId = "pod-" + Math.floor(Math.random() * 100000);
+      var count = Math.floor(rand(3, 6));
+      var centerX = player.x + rand(-420, 420);
+      var centerY = clamp(player.y + rand(-120, 30), 55, 180);
+      for (var i = 0; i < count; i++) {
+        spawn("dolphin");
+        var d = fish[fish.length - 1];
+        d.dolphinGroup = podId;
+        d.dolphinSlot = i;
+        d.x = centerX + Math.cos(i / count * Math.PI * 2) * 130;
+        d.y = centerY + Math.sin(i / count * Math.PI * 2) * 75;
+      }
+    }
+
+    function resetWorld() {
+      player.x = 0; player.y = 260; player.vx = 0; player.vy = 0; player.angle = 0;
+      player.length = 3.048; player.eaten = 0; player.health = 5; player.energy = 1;
+      player.burstUsed = 0; player.emptyDelay = 0; player.exhausted = false; player.dead = false; player.deathReason = ""; player.downwardBurst = 0; player.surfaceJump = 0; player.surfaceJumpCooldown = 0; player.jumpHeight = 0; player.surfaceBurstJump = false; player.heldItem = null;
+      burstTapCount = 0; burstHoldTime = 0; burstReleaseTimer = 0;
+      fish = [];
+      orcas = [];
+      bosses = [];
+      bossProjectiles = [];
+      projectiles = [];
+      boatProjectiles = [];
+      boatDivers = [];
+      shoreAlarmAt = Infinity;
+      fishingBoat = null;
+      insideAquariumPipe = false;
+      pipeProgress = 0;
+      pipeFish = [
+        { x: 80, y: 84, vx: 1, length: 1.1, health: 1 },
+        { x: 190, y: 152, vx: -1, length: .8, health: 1 },
+        { x: 285, y: 68, vx: -1, length: 1.35, health: 1 },
+        { x: 125, y: 220, vx: 1, length: .65, health: 1 },
+        { x: 335, y: 195, vx: -1, length: .95, health: 1 }
+      ];
+      aquariumNet.active = false;
+      seaLionAlertUntil = 0;
+      orcaGuaranteedUsed = false;
+      shorePeople = [
+        { x: -620, y: -18, health: 1, alarmed: false },
+        { x: -470, y: -12, health: 1, alarmed: false },
+        { x: -315, y: -22, health: 1, alarmed: false },
+        { x: 520, y: -16, health: 1, alarmed: false },
+        { x: beachX - 540, y: -18, health: 1, alarmed: false, beach: true },
+        { x: beachX - 360, y: -12, health: 1, alarmed: false, beach: true },
+        { x: beachX - 180, y: -24, health: 1, alarmed: false, beach: true },
+        { x: beachX, y: -10, health: 1, alarmed: false, beach: true },
+        { x: beachX + 180, y: -20, health: 1, alarmed: false, beach: true },
+        { x: beachX + 360, y: -14, health: 1, alarmed: false, beach: true },
+        { x: beachX + 540, y: -22, health: 1, alarmed: false, beach: true }
+      ];
+      schoolAnchor = { x: player.x + rand(-380, 380), y: player.y + rand(-100, 180) };
+      orcaEligibleAt = Infinity;
+      for (var i = 0; i < 12; i++) spawn("school");
+      for (var j = 0; j < 8; j++) spawn(j === 0 ? "hunter" : "normal");
+      for (var k = 0; k < 2; k++) spawn("tuna");
+      spawnDolphinPod();
+      spawn("turtle");
+      spawn("ray");
+      spawn("smallShark");
+      spawn("largeShark");
+      resetWreckItems();
+      resetBosses();
+    }
+
+    function resetWreckItems() {
+      wreckItems = [];
+      for (var i = 0; i < wrecks.length; i++) {
+        var wreck = wrecks[i];
+        wreckItems.push({ type: "harpoon", x: wreck.x - 120, y: wreck.y + 60, ammo: 3, picked: false });
+        wreckItems.push({ type: "net", x: wreck.x + 80, y: wreck.y + 110, picked: false });
+        wreckItems.push({ type: "treasure", x: wreck.x + 260, y: wreck.y + 85, picked: false });
+        wreckItems.push({ type: "treasure", x: wreck.x - 310, y: wreck.y + 135, picked: false });
+      }
+    }
+
+    function resetBosses() {
+      bosses = [];
+      bossProjectiles = [];
+      var chosen = Math.floor(Math.random() * wrecks.length);
+      for (var i = 0; i < wrecks.length; i++) {
+        // One wreck is always selected as the deep-boss wreck; the other wrecks stay empty.
+        if (i === chosen) {
+          var wreck = wrecks[i];
+          bosses.push({
+            kind: "boss",
+            x: wreck.x - 20,
+            y: wreck.y + 190,
+            vx: 0,
+            vy: 0,
+            angle: 0,
+            length: 7.8,
+            health: 90,
+            maxHealth: 90,
+            tail: rand(0, 6.28),
+            throwTimer: rand(2.5, 5),
+            hitTimer: 0
+          });
+          break;
+        }
+      }
+    }
+
+    function ensureFish() {
+      var school = fish.filter(function (f) { return f.kind === "school"; }).length;
+      while (school++ < 10) spawn("school");
+      if (!fish.some(function (f) { return f.kind === "hunter"; })) spawn("hunter");
+      while (fish.length < 22) {
+        var r = Math.random();
+        spawn(r < .018 ? "largeShark" : r < .055 ? "smallShark" : r < .31 ? "tuna" : r < .4 ? "turtle" : r < .48 ? "ray" : r < .56 ? "jelly" : r < .68 ? "hunter" : "normal");
+      }
+    }
+
+    function updatePlayer(dt) {
+      var dx = mouse.x - innerWidth / 2;
+      var dy = mouse.y - innerHeight / 2;
+      if (Math.sqrt(dx * dx + dy * dy) > 10) player.angle = angleTo(dx, dy);
+      if (rightDown && !player.exhausted && player.energy <= .02) {
+        player.energy = 0;
+        player.emptyDelay = 7.5;
+        player.exhausted = true;
+      }
+      var wantsBurst = rightDown && player.energy > .02 && !player.exhausted;
+      if (wasBursting && !wantsBurst) {
+        if (burstHoldTime < .45) burstTapCount = Math.min(4, burstTapCount + 1);
+        else burstTapCount = 0;
+        burstHoldTime = 0;
+        burstReleaseTimer = 0;
+      } else if (!wantsBurst && !wasBursting) {
+        burstReleaseTimer += dt;
+        if (burstReleaseTimer > 1.4) burstTapCount = 0;
+      }
+      if (wantsBurst) burstHoldTime += dt;
+      var tapBurst = burstTapCount >= 2 || (wantsBurst && burstTapCount >= 1 && burstHoldTime < .45);
+      var burstTarget = tapBurst ? 7.2 / mphPerMS : burstSpeed();
+      var target = wantsBurst ? burstTarget : cruiseSpeed();
+      var current = Math.sqrt(player.vx * player.vx + player.vy * player.vy) / metersToPixels;
+      var next = current;
+      if (wantsBurst) {
+        if (!wasBursting) {
+          burstKickTimer = .22;
+          next = Math.max(current, Math.min(target, cruiseSpeed() + 2.7));
+        }
+        var kick = burstKickTimer > 0 ? 1.9 : 1;
+        next = Math.min(target, next + burstSpeed() / accelTime() * kick * dt);
+        burstKickTimer = Math.max(0, burstKickTimer - dt);
+        player.burstUsed += next * dt;
+        player.energy = clamp(1 - player.burstUsed / 110, 0, 1);
+        if (player.energy <= .001) {
+          player.energy = 0;
+          player.emptyDelay = 7.5;
+          player.exhausted = true;
+        }
+      } else {
+        if (player.exhausted) {
+          // Fatigue blocks burst input; inertia settles onto the 2.2 MPH cruise speed.
+          next = Math.max(cruiseSpeed(), current - burstSpeed() / 2.6 * dt);
+          if (player.emptyDelay > 0) player.emptyDelay -= dt;
+          else {
+            var recoveryRate = lerp(.018, .009, clamp(player.burstUsed / 110, 0, 1));
+            player.energy = clamp(player.energy + recoveryRate * dt, 0, 1);
+            player.burstUsed = (1 - player.energy) * 110;
+            if (player.energy >= .999) {
+              player.energy = 1;
+              player.burstUsed = 0;
+              player.exhausted = false;
+            }
+          }
+        } else {
+          next = Math.max(cruiseSpeed(), current - burstSpeed() / 2.6 * dt * .78);
+          var rate = lerp(.045, .02, clamp(player.burstUsed / 110, 0, 1));
+          player.energy = clamp(player.energy + rate * dt, 0, 1);
+          player.burstUsed = (1 - player.energy) * 110;
+        }
+      }
+      wasBursting = wantsBurst;
+      var follow = wantsBurst ? 30 : 6.4;
+      var desiredVx = Math.cos(player.angle) * next * metersToPixels;
+      var desiredVy = Math.sin(player.angle) * next * metersToPixels;
+      player.vx = lerp(player.vx, desiredVx, clamp(dt * follow, 0, 1));
+      player.vy = lerp(player.vy, desiredVy, clamp(dt * follow, 0, 1));
+      player.x += player.vx * dt;
+      player.y = clamp(player.y + player.vy * dt, 36, 2850);
+      player.speedMS = Math.sqrt(player.vx * player.vx + player.vy * player.vy) / metersToPixels;
+      if (insideAquariumPipe) {
+        pipeProgress = clamp(pipeProgress + Math.max(.08, player.speedMS / Math.max(cruiseSpeed(), .1)) * dt * .11, 0, 1);
+        for (var pf = 0; pf < pipeFish.length; pf++) {
+          pipeFish[pf].x += pipeFish[pf].vx * dt * 22;
+          if (pipeFish[pf].x < 24 || pipeFish[pf].x > 350) pipeFish[pf].vx *= -1;
+        }
+        if (pipeProgress >= .995) {
+          insideAquariumPipe = false;
+          pipeProgress = 0;
+          player.x = beachX + 1500;
+          player.y = 180;
+        }
+      }
+      if (wantsBurst && Math.sin(player.angle) > .45) player.downwardBurst += dt;
+      else player.downwardBurst = Math.max(0, player.downwardBurst - dt * 1.7);
+      player.surfaceJumpCooldown = Math.max(0, player.surfaceJumpCooldown - dt);
+      if (player.y <= 82 && player.speedMS > .25 && Math.sin(player.angle) < -.1 && player.surfaceJump <= 0 && player.surfaceJumpCooldown <= 0) {
+        player.surfaceJump = 1.05;
+        player.surfaceBurstJump = wantsBurst;
+        player.surfaceJumpCooldown = 1.1;
+      }
+      if (player.surfaceJump > 0) {
+        player.surfaceJump -= dt;
+        var jumpPhase = 1 - player.surfaceJump / 1.05;
+        var tailClearance = Math.max(24, 3 * metersToPixels - player.length * metersToPixels * .205 * .75);
+        var jumpStrength = clamp(player.speedMS / (15.12 / mphPerMS), .18, 1);
+        player.jumpHeight = Math.sin(jumpPhase * Math.PI) * tailClearance * jumpStrength;
+      } else player.jumpHeight = 0;
+      player.mouth = lerp(player.mouth, leftDown ? 1 : 0, clamp(dt * 12, 0, 1));
+      player.tail += dt * (4.4 + player.speedMS * .95 + (wantsBurst ? 5.5 : 0));
+      player.regen += dt;
+      if (player.regen > 7.1) {
+        player.regen = 0;
+        player.health = Math.min(5, player.health + 1);
+      }
+      if (leftReleased) bite();
+      leftReleased = false;
+      updateHeldNet();
+    }
+
+    function useOrPickItem() {
+      if (insideAquariumPipe) {
+        return;
+      }
+      if (Math.abs(player.x - (beachX + 850)) < 130 && player.y > 40 && player.y < 330) {
+        insideAquariumPipe = !insideAquariumPipe;
+        pipeProgress = 0;
+        return;
+      }
+      if (player.heldItem && player.heldItem.type === "harpoon") {
+        if (player.heldItem.ammo <= 0) return;
+        player.heldItem.ammo -= 1;
+        projectiles.push({
+          x: player.x + Math.cos(player.angle) * player.length * metersToPixels * .58,
+          y: player.y + Math.sin(player.angle) * player.length * metersToPixels * .58,
+          vx: Math.cos(player.angle) * 640,
+          vy: Math.sin(player.angle) * 640,
+          life: 2.4
+        });
+        return;
+      }
+      if (player.heldItem) return;
+      var mouth = {
+        x: player.x + Math.cos(player.angle) * player.length * metersToPixels * .45,
+        y: player.y + Math.sin(player.angle) * player.length * metersToPixels * .45
+      };
+      var best = null, bestD = 9999;
+      for (var i = 0; i < wreckItems.length; i++) {
+        var item = wreckItems[i];
+        if (item.picked || item.type === "treasure") continue;
+        var d = dist(mouth, item);
+        if (d < 95 && d < bestD) { best = item; bestD = d; }
+      }
+      if (best) {
+        best.picked = true;
+        player.heldItem = best;
+      }
+    }
+
+    function dropHeldItem() {
+      if (!player.heldItem) return;
+      updateHeldItemPosition();
+      player.heldItem.picked = false;
+      player.heldItem = null;
+    }
+
+    function updateHeldItemPosition() {
+      if (!player.heldItem) return;
+      player.heldItem.x = player.x + Math.cos(player.angle) * player.length * metersToPixels * .6;
+      player.heldItem.y = player.y + Math.sin(player.angle) * player.length * metersToPixels * .6;
+    }
+
+    function updateHeldNet() {
+      updateHeldItemPosition();
+      if (!player.heldItem || player.heldItem.type !== "net") return;
+      var net = player.heldItem;
+      for (var i = 0; i < fish.length; i++) {
+        var f = fish[i];
+        if (!f.deadDrift && dist(net, f) < radius(f) + 46) {
+          f.trapped = 9;
+          f.stun = 9;
+          f.energy = 0;
+          player.heldItem = null;
+          return;
+        }
+      }
+      for (var j = 0; j < orcas.length; j++) {
+        var o = orcas[j];
+        if (!o.calf && dist(net, o) < radius(o) + 52) {
+          o.leaving = true;
+          o.locked = false;
+          player.heldItem = null;
+          return;
+        }
+      }
+    }
+
+    function updateFish(dt) {
+      for (var i = 0; i < fish.length; i++) {
+        var f = fish[i];
+        f.tail += dt * (4 + f.energy * 4);
+        f.stun = Math.max(0, f.stun - dt);
+        var desired = f.angle;
+        var target = f.baseSpeed;
+        var manualSeaLionAcceleration = false;
+        var orcaEscape = false;
+        var d = dist(f, player);
+        if (f.annoyed > 0) {
+          f.annoyed -= dt;
+          f.annoyedPhase += dt * 3.2;
+        }
+        if (f.deadDrift || f.trapped > 0) {
+          f.trapped = Math.max(0, (f.trapped || 0) - dt);
+          f.angle += Math.sin(time + i) * dt * .08;
+          f.x += Math.cos(time + i) * 3 * dt;
+          f.y += (f.deadDrift ? -5 : 2) * dt;
+          continue;
+        }
+        if (f.y < 170 && f.surfaceJump <= 0) {
+          var jumpChance = f.kind === "dolphin" ? .08 : f.kind === "rival" ? .035 : f.kind === "tuna" ? .022 : .012;
+          if (chancePerSecond(jumpChance, dt)) f.surfaceJump = rand(.8, 1.3);
+        }
+        if (f.surfaceJump > 0) {
+          f.surfaceJump -= dt;
+          var jumpPhase = 1 - f.surfaceJump / 1.3;
+          f.jumpHeight = Math.sin(clamp(jumpPhase, 0, 1) * Math.PI) * (f.kind === "dolphin" ? 62 : f.kind === "rival" ? 54 : 30);
+        } else f.jumpHeight = 0;
+        if (f.kind === "seaLion") {
+          var seaLionMaxSpeed = 25 * 1609.344 / 3600;
+          desired = Math.sin(time * .25 + i) > 0 ? 0 : Math.PI;
+          target = f.baseSpeed;
+          f.y = lerp(f.y, 78, clamp(dt * 1.4, 0, 1));
+          var seaLionFish = null;
+          var seaLionFishDistance = Infinity;
+          for (var sfi = 0; sfi < fish.length; sfi++) {
+            if (fish[sfi].kind !== "seaLion" && fish[sfi].kind !== "dolphin" && fish[sfi].kind !== "rival" && !fish[sfi].deadDrift) {
+              var sfDist = dist(f, fish[sfi]);
+              if (sfDist < seaLionFishDistance && sfDist < 520) { seaLionFish = fish[sfi]; seaLionFishDistance = sfDist; }
+            }
+          }
+          if (seaLionFish && d > 260) {
+            desired = angleTo(seaLionFish.x - f.x, seaLionFish.y - f.y);
+            target = Math.max(target, 2.5);
+            if (seaLionFishDistance < radius(f) + radius(seaLionFish) && chancePerSecond(.22, dt)) {
+              seaLionFish.health = 0;
+              seaLionFish.deadDrift = true;
+              seaLionFish.stun = 99;
+            }
+          }
+          if (d < 600 && (d < 250 || seaLionAlertUntil > time)) {
+            var towardPlayer = angleTo(player.x - f.x, player.y - f.y);
+            var playerBelow = player.y > f.y;
+            var undersideAngle = Math.abs(angleDelta(Math.PI / 2, towardPlayer));
+            var hiddenFromBelow = false;
+            if (playerBelow && undersideAngle <= Math.PI / 3) {
+              var edgeT = undersideAngle / (Math.PI / 3);
+              var missChance = lerp(.98, .85, edgeT);
+              hiddenFromBelow = Math.random() < missChance;
+            }
+            if (!hiddenFromBelow) {
+              seaLionAlertUntil = time + 6;
+              var rearX = player.x - Math.cos(player.angle) * 170;
+              var rearY = player.y - Math.sin(player.angle) * 170;
+              desired = angleTo(rearX - f.x, rearY - f.y);
+            }
+            target = seaLionMaxSpeed;
+            manualSeaLionAcceleration = true;
+            if (f.leap <= 0) {
+              desired += Math.sin(time * 5 + i) * .95;
+              target = Math.min(seaLionMaxSpeed, target * 1.18);
+            }
+            if (!hiddenFromBelow && d < 250 && f.leap <= 0 && chancePerSecond(.45, dt)) {
+              f.leap = 1.15;
+              f.surfaceJump = 1.15;
+            }
+          }
+          if (f.leap > 0) {
+            f.leap -= dt;
+            f.jumpHeight = Math.sin(clamp(1 - f.leap / 1.15, 0, 1) * Math.PI) * 72;
+            if (d < radius(player) + radius(f) && f.leap < .45) {
+              player.health -= dt * .7;
+              if (player.health <= 0) { player.dead = true; player.deathReason = "SEA LION LEAP"; }
+            }
+          }
+        }
+        if (f.kind === "dolphin") {
+          var dolphinMaxSpeed = f.dolphinMaxSpeed || (22 * 1609.344 / 3600);
+          f.y = lerp(f.y, 92, clamp(dt * 1.2, 0, 1));
+          var podPrey = null;
+          var podDistance = Infinity;
+          for (var preyIndex = 0; preyIndex < fish.length; preyIndex++) {
+            var candidatePrey = fish[preyIndex];
+            if (candidatePrey.kind !== "dolphin" && candidatePrey.kind !== "seaLion" && !candidatePrey.deadDrift) {
+              var candidateDistance = dist(f, candidatePrey);
+              if (candidateDistance < podDistance && candidateDistance < 720) { podPrey = candidatePrey; podDistance = candidateDistance; }
+            }
+          }
+          if (podPrey) {
+            var podAngle = time * .7 + f.dolphinSlot * 1.7;
+            var surroundX = podPrey.x + Math.cos(podAngle) * 145;
+            var surroundY = podPrey.y + Math.sin(podAngle) * 95;
+            desired = angleTo(surroundX - f.x, surroundY - f.y);
+            var dolphinHuntingBurst = podDistance < 350 && f.energy > .05;
+            target = dolphinHuntingBurst ? dolphinMaxSpeed : Math.max(target, 2.8);
+            if (dolphinHuntingBurst) f.energy = Math.max(0, f.energy - dt * .12);
+            if (podDistance < 220 && chancePerSecond(.18, dt)) {
+              podPrey.health -= 1;
+              if (podPrey.health <= 0) { podPrey.deadDrift = true; podPrey.stun = 99; }
+            }
+          }
+          if (!podPrey || !dolphinHuntingBurst) f.energy = Math.min(1, f.energy + dt * .09);
+          if (f.energy <= .01) target = f.baseSpeed * .45;
+        }
+        if (f.kind === "tuna") {
+          var tunaPrey = null;
+          var tunaPreyDistance = Infinity;
+          for (var tfi = 0; tfi < fish.length; tfi++) {
+            if ((fish[tfi].kind === "school" || fish[tfi].kind === "normal" || fish[tfi].kind === "hunter") && !fish[tfi].deadDrift) {
+              var tfDist = dist(f, fish[tfi]);
+              if (tfDist < tunaPreyDistance && tfDist < 430) { tunaPrey = fish[tfi]; tunaPreyDistance = tfDist; }
+            }
+          }
+          if (tunaPrey) {
+            desired = angleTo(tunaPrey.x - f.x, tunaPrey.y - f.y);
+            target = Math.max(target, f.baseSpeed * 1.15);
+            if (tunaPreyDistance < radius(f) + radius(tunaPrey) && chancePerSecond(.16, dt)) {
+              tunaPrey.health = 0;
+              tunaPrey.deadDrift = true;
+              tunaPrey.stun = 99;
+            }
+          }
+        }
+        if (f.kind === "rival" && f.seaLionHunter) {
+          var huntedLion = null;
+          var huntedDistance = Infinity;
+          for (var li = 0; li < fish.length; li++) {
+            if (fish[li].kind === "seaLion" && !fish[li].deadDrift) {
+              var lionDistance = dist(f, fish[li]);
+              if (lionDistance < huntedDistance && lionDistance < 1300) { huntedLion = fish[li]; huntedDistance = lionDistance; }
+            }
+          }
+          if (huntedLion) {
+            f.preyTarget = huntedLion;
+            f.preyLost = false;
+            var largeHunter = f.length > 4.7;
+            var attackPoint = largeHunter ? { x: huntedLion.x, y: huntedLion.y + 170 } : huntedLion;
+            desired = angleTo(attackPoint.x - f.x, attackPoint.y - f.y);
+            target = Math.max(target, f.baseSpeed * (largeHunter ? 1.55 : 1.25));
+            f.huntCooldown = Math.max(0, f.huntCooldown - dt);
+            if (huntedDistance < radius(f) + radius(huntedLion) && f.huntCooldown <= 0) {
+              f.huntCooldown = .9;
+              huntedLion.health -= largeHunter ? 2.0 : 1.15;
+              if (huntedLion.health <= 0) {
+                huntedLion.deadDrift = true;
+                huntedLion.stun = 99;
+              }
+            }
+          }
+          if (f.preyTarget && (f.preyTarget.deadDrift || f.preyTarget.leave) && !f.preyLost) {
+            f.preyLost = true;
+            f.annoyed = 6;
+          }
+        }
+        if (f.kind === "rival") {
+          var nearbyOrca = null;
+          for (var oi = 0; oi < orcas.length; oi++) {
+            if (!orcas[oi].calf && !orcas[oi].leaving && dist(f, orcas[oi]) <= 125 * metersToPixels) {
+              nearbyOrca = orcas[oi]; break;
+            }
+          }
+          if (nearbyOrca) {
+            orcaEscape = true;
+            desired = angleTo(f.x - nearbyOrca.x, f.y - nearbyOrca.y);
+            target = Math.max(target, burstSpeed() * .9);
+            f.tail += dt * 8.5;
+          }
+        }
+        if (f.annoyed > 0 && !orcaEscape) {
+          var annoyedAngle = f.annoyedPhase;
+          var annoyedPoint = { x: player.x + Math.cos(annoyedAngle) * 170, y: player.y + Math.sin(annoyedAngle) * 105 };
+          desired = angleTo(annoyedPoint.x - f.x, annoyedPoint.y - f.y);
+          target = Math.max(target, 2.8);
+        }
+        if (f.kind === "school") {
+          var schoolAngle = angleTo(schoolAnchor.x - f.x, schoolAnchor.y - f.y);
+          desired = angleTo(Math.cos(f.angle) * 160 + Math.cos(schoolAngle) * 240, Math.sin(f.angle) * 160 + Math.sin(schoolAngle) * 240);
+          desired += Math.sin(time * 2 + f.tail) * .34;
+          target *= 1.08 + Math.sin(f.tail) * .08;
+        }
+        if (f.kind === "hunter") {
+          var prey = fish.find(function (p) { return p.kind === "school"; });
+          if (prey) {
+            desired = angleTo(prey.x - f.x, prey.y - f.y);
+            target *= 1.2;
+            if (dist(f, prey) < radius(f) + radius(prey) * .8) prey.leave = true;
+          }
+        }
+        if (f.kind !== "big" && f.kind !== "tuna" && f.kind !== "rival" && d < 420) {
+          var below = Math.abs(angleDelta(Math.PI / 2, angleTo(player.x - f.x, player.y - f.y)));
+          var sees = true;
+          if (below < Math.PI / 6) {
+            var miss = lerp(.96, .15, below / (Math.PI / 6));
+            sees = Math.random() > miss;
+          }
+          if (sees) {
+            desired = angleTo(f.x - player.x, f.y - player.y);
+            target *= 1.65;
+            f.energy = Math.max(0, f.energy - dt * .12);
+          }
+        }
+        if ((f.kind === "big" || f.kind === "tuna" || f.kind === "rival") && f.state === "angered") {
+          desired = angleTo(player.x - f.x, player.y - f.y);
+          target = Math.min(burstSpeed() * .96, f.baseSpeed * 1.75);
+          if (d < radius(f) + radius(player) && Math.random() < dt * .8) {
+            player.health -= f.length > player.length * 1.7 ? 1.7 : 1;
+            if (player.health <= 0) player.dead = true;
+          }
+        }
+        if (f.stun > 0) target *= .2;
+        if (f.energy < .18) target *= lerp(.42, 1, f.energy / .18);
+        if (d > 460) f.energy = Math.min(1, f.energy + dt * .045);
+        f.angle += angleDelta(f.angle, desired) * clamp(dt * 2.8, 0, 1);
+        var speed = Math.sqrt(f.vx * f.vx + f.vy * f.vy) / metersToPixels;
+        if (manualSeaLionAcceleration) {
+          var seaLionAcceleration = burstSpeed() / accelTime() * 1.25;
+          speed = Math.min(target, speed + seaLionAcceleration * dt);
+        } else {
+          speed = lerp(speed, target, clamp(dt * 1.8, 0, 1));
+        }
+        f.vx = Math.cos(f.angle) * speed * metersToPixels;
+        f.vy = Math.sin(f.angle) * speed * metersToPixels;
+        f.x += f.vx * dt;
+        f.y = clamp(f.y + f.vy * dt, 50, 1950);
+        if (f.kind !== "tuna" && f.kind !== "rival" && chancePerSecond(.05, dt) && Math.abs(f.x - player.x) > innerWidth * .6) f.leave = true;
+      }
+      fish = fish.filter(function (f) { return !f.leave && dist(f, player) < innerWidth * 2; });
+      if (chancePerSecond(.05, dt) && fish.length < 34) spawn(Math.random() < .35 ? "tuna" : "normal");
+      ensureFish();
+    }
+
+    function updateShore(dt) {
+      for (var i = 0; i < shorePeople.length; i++) {
+        var person = shorePeople[i];
+        if (person.health <= 0) continue;
+        if (person.alarmed && shoreAlarmAt === Infinity) shoreAlarmAt = time + 5;
+      }
+      var nearBeach = Math.abs(player.x - beachX) < 1500;
+      if (nearBeach) {
+        if (!fish.some(function (f) { return f.kind === "seaLion"; })) {
+          spawn("seaLion");
+          spawn("seaLion");
+        }
+        aquariumNet.active = true;
+        aquariumNet.phase += dt;
+        aquariumNet.x = beachX + 850 + Math.sin(aquariumNet.phase * .7) * 170;
+        aquariumNet.y = 150 + Math.sin(aquariumNet.phase * 1.3) * 55;
+        if (!insideAquariumPipe && dist(aquariumNet, player) < 150 && chancePerSecond(.12, dt)) {
+          player.health -= 1;
+          if (player.health <= 0) { player.dead = true; player.deathReason = "AQUARIUM NET"; }
+        }
+      } else aquariumNet.active = false;
+      if (shoreAlarmAt !== Infinity && !fishingBoat && time >= shoreAlarmAt) {
+        fishingBoat = { x: player.x + (Math.random() < .5 ? -1 : 1) * 900, y: -12, vx: 0, baitPhase: 0, shotCooldown: 2.4, ammo: 10, diversSent: false };
+      }
+      if (!fishingBoat) return;
+      var desiredX = player.x + Math.sin(time * .18) * 260;
+      fishingBoat.vx = lerp(fishingBoat.vx, clamp(desiredX - fishingBoat.x, -85, 85), dt * .35);
+      fishingBoat.x += fishingBoat.vx * dt;
+      fishingBoat.baitPhase += dt * 1.5;
+      fishingBoat.shotCooldown -= dt;
+      var boatDistance = dist(fishingBoat, player);
+      if (boatDistance <= 20 * metersToPixels && fishingBoat.shotCooldown <= 0 && fishingBoat.ammo > 0) {
+        fishingBoat.shotCooldown = 7.1;
+        fishingBoat.ammo -= 1;
+        var shotAngle = angleTo(player.x - fishingBoat.x, player.y - fishingBoat.y);
+        boatProjectiles.push({
+          x: fishingBoat.x,
+          y: fishingBoat.y + 8,
+          vx: Math.cos(shotAngle) * 640,
+          vy: Math.sin(shotAngle) * 640,
+          life: 2.4
+        });
+      }
+      if (fishingBoat.ammo <= 0 && !fishingBoat.diversSent) {
+        fishingBoat.diversSent = true;
+        for (var di = 0; di < 2; di++) boatDivers.push({
+          x: fishingBoat.x + rand(-80, 80), y: 60 + rand(-30, 30), vx: 0, vy: 0,
+          angle: Math.PI / 2, ammo: 3, cooldown: 2 + di * 1.4
+        });
+      }
+      for (var dv = 0; dv < boatDivers.length; dv++) {
+        var diver = boatDivers[dv];
+        var da = angleTo(player.x - diver.x, player.y - diver.y);
+        diver.angle += angleDelta(diver.angle, da) * dt * 1.4;
+        diver.vx = lerp(diver.vx, Math.cos(diver.angle) * 1.25 * metersToPixels, dt * 1.2);
+        diver.vy = lerp(diver.vy, Math.sin(diver.angle) * 1.25 * metersToPixels, dt * 1.2);
+        diver.x += diver.vx * dt; diver.y += diver.vy * dt;
+        diver.cooldown -= dt;
+        if (dist(diver, player) <= 18 * metersToPixels && diver.cooldown <= 0 && diver.ammo > 0) {
+          diver.cooldown = 5.2; diver.ammo -= 1;
+          var divShot = angleTo(player.x - diver.x, player.y - diver.y);
+          boatProjectiles.push({ x: diver.x, y: diver.y, vx: Math.cos(divShot) * 640, vy: Math.sin(divShot) * 640, life: 2.4 });
+        }
+      }
+    }
+
+    function updateBoatProjectiles(dt) {
+      for (var i = 0; i < boatProjectiles.length; i++) {
+        var p = boatProjectiles[i];
+        p.x += p.vx * dt;
+        p.y += p.vy * dt;
+        p.life -= dt;
+        if (dist(p, player) < radius(player) + 12) {
+          player.health -= 1;
+          p.life = 0;
+          if (player.health <= 0) { player.dead = true; player.deathReason = "FISHING BOAT HARPOON"; }
+        }
+      }
+      boatProjectiles = boatProjectiles.filter(function (p) { return p.life > 0; });
+    }
+
+    function updateProjectiles(dt) {
+      for (var i = 0; i < projectiles.length; i++) {
+        var p = projectiles[i];
+        p.x += p.vx * dt;
+        p.y += p.vy * dt;
+        p.life -= dt;
+        for (var f = 0; f < fish.length; f++) {
+          var targetFish = fish[f];
+          if (!targetFish.deadDrift && dist(p, targetFish) < radius(targetFish) + 12) {
+            targetFish.health = 0;
+            targetFish.deadDrift = true;
+            targetFish.stun = 99;
+            p.life = 0;
+            break;
+          }
+        }
+        if (p.life > 0) {
+          for (var o = 0; o < orcas.length; o++) {
+            var targetOrca = orcas[o];
+            if (!targetOrca.calf && dist(p, targetOrca) < radius(targetOrca) + 18) {
+              targetOrca.health = Math.max(0, targetOrca.health - 10);
+              targetOrca.hitFlash = .25;
+              if (targetOrca.health <= 0) {
+                targetOrca.leaving = true;
+                targetOrca.locked = false;
+              }
+              p.life = 0;
+              break;
+            }
+          }
+        }
+        if (p.life > 0) {
+          for (var b = 0; b < bosses.length; b++) {
+            var targetBoss = bosses[b];
+            if (dist(p, targetBoss) < 150) {
+              targetBoss.health -= 10;
+              targetBoss.hitTimer = .25;
+              p.life = 0;
+              break;
+            }
+          }
+        }
+      }
+      projectiles = projectiles.filter(function (p) { return p.life > 0; });
+    }
+
+    function updateBosses(dt) {
+      for (var i = 0; i < bosses.length; i++) {
+        var b = bosses[i];
+        b.tail += dt * 2.4;
+        b.hitTimer = Math.max(0, b.hitTimer - dt);
+        var bossOrcaTarget = null;
+        var closestOrcaDistance = 229 * metersToPixels;
+        for (var bo = 0; bo < orcas.length; bo++) {
+          if (!orcas[bo].calf && !orcas[bo].leaving) {
+            var orcaDistance = dist(b, orcas[bo]);
+            if (orcaDistance <= closestOrcaDistance) { bossOrcaTarget = orcas[bo]; closestOrcaDistance = orcaDistance; }
+          }
+        }
+        var bossTarget = bossOrcaTarget || player;
+        var d = dist(b, bossTarget);
+        var engageDistance = bossOrcaTarget ? 229 * metersToPixels : 900;
+        if (d < engageDistance) {
+          var desired = angleTo(bossTarget.x - b.x, bossTarget.y - b.y);
+          b.angle += angleDelta(b.angle, desired) * clamp(dt * .7, 0, 1);
+          var speed = d > 180 ? 1.15 : .28;
+          b.vx = lerp(b.vx, Math.cos(b.angle) * speed * metersToPixels, clamp(dt * .9, 0, 1));
+          b.vy = lerp(b.vy, Math.sin(b.angle) * speed * metersToPixels, clamp(dt * .9, 0, 1));
+          b.x += b.vx * dt;
+          b.y += b.vy * dt;
+          if (bossOrcaTarget) {
+            if (d < radius(bossOrcaTarget) + 145) {
+              bossOrcaTarget.health -= dt * .65;
+              bossOrcaTarget.hitFlash = .25;
+              if (bossOrcaTarget.health <= 0) { bossOrcaTarget.leaving = true; bossOrcaTarget.locked = false; }
+            }
+          } else if (d < radius(player) + 145) player.health -= dt * .21;
+          b.throwTimer -= dt;
+          if (b.throwTimer <= 0) {
+            b.throwTimer = rand(3.5, 6);
+            var a = angleTo(bossTarget.x - b.x, bossTarget.y - b.y) + rand(-.22, .22);
+            bossProjectiles.push({
+              x: b.x + Math.cos(a) * 115,
+              y: b.y + Math.sin(a) * 70,
+              vx: Math.cos(a) * rand(145, 210),
+              vy: Math.sin(a) * rand(145, 210),
+              life: 5,
+              spin: rand(-3, 3),
+              size: rand(22, 34),
+              kind: Math.random() < .5 ? "rock" : "plank"
+            });
+          }
+        }
+      }
+      bosses = bosses.filter(function (b) { return b.health > 0; });
+
+      for (var p = 0; p < bossProjectiles.length; p++) {
+        var proj = bossProjectiles[p];
+        proj.x += proj.vx * dt;
+        proj.y += proj.vy * dt;
+        proj.vx *= 1 - dt * .18;
+        proj.vy *= 1 - dt * .18;
+        proj.life -= dt;
+        var struckOrca = false;
+        for (var so = 0; so < orcas.length; so++) {
+          if (!orcas[so].calf && !orcas[so].leaving && dist(proj, orcas[so]) < radius(orcas[so]) + proj.size) {
+            orcas[so].health -= .65;
+            orcas[so].hitFlash = .25;
+            proj.life = 0;
+            struckOrca = true;
+            if (orcas[so].health <= 0) { orcas[so].leaving = true; orcas[so].locked = false; }
+            break;
+          }
+        }
+        if (!struckOrca && dist(proj, player) < radius(player) + proj.size) {
+          player.health -= .65;
+          proj.life = 0;
+          if (player.health <= 0) player.dead = true;
+        }
+      }
+      bossProjectiles = bossProjectiles.filter(function (p) { return p.life > 0; });
+    }
+
+    function spawnOrca(nearPlayer) {
+      var side = Math.random() < .5 ? -1 : 1;
+      var mother = {
+        kind: "orca",
+        x: player.x + side * (nearPlayer ? Math.max(520, innerWidth * .55) : innerWidth * 2.6),
+        y: clamp(player.y + rand(-180, 130), 70, 1450),
+        vx: side > 0 ? -80 : 80,
+        vy: 0,
+        angle: side > 0 ? Math.PI : 0,
+        length: 9.8,
+        health: 180,
+        maxHealth: 180,
+        hitFlash: 0,
+        tail: rand(0, 6.28),
+        locked: true,
+        leaving: false,
+        calf: false,
+        huntRival: Math.random() < .4,
+        huntBoss: Math.random() < .22,
+        focusNearestShark: true,
+        hitCooldown: 0,
+        surfaceJump: 0,
+        jumpHeight: 0
+      };
+      orcas.push(mother);
+      var adultCount = rand(0, 1) < .72 ? Math.floor(rand(3, 6)) : 1;
+      var duelGroup = adultCount >= 3 && Math.random() < .25;
+      mother.huntRival = duelGroup || Math.random() < .4;
+      mother.duelGroup = duelGroup;
+      for (var a = 1; a < adultCount; a++) {
+          orcas.push({
+            kind: "orca",
+            x: mother.x - side * rand(130, 260),
+            y: mother.y + rand(-90, 110),
+            vx: mother.vx,
+            vy: 0,
+            angle: mother.angle,
+            length: rand(7.2, 9.3),
+            health: 180,
+            maxHealth: 180,
+            hitFlash: 0,
+            tail: rand(0, 6.28),
+            locked: true,
+            leaving: false,
+            calf: false,
+            huntRival: duelGroup ? false : Math.random() < .45,
+            huntBoss: Math.random() < .22,
+            duelGroup: duelGroup,
+            hitCooldown: 0,
+            surfaceJump: 0,
+            jumpHeight: 0
+          });
+      }
+      var babies = Math.random() < .78 ? 1 : 2;
+      for (var i = 0; i < babies; i++) {
+          orcas.push({
+            kind: "orca",
+            x: mother.x - side * rand(90, 170),
+            y: mother.y + rand(55, 120),
+            vx: mother.vx,
+            vy: 0,
+            angle: mother.angle,
+            length: 2.5,
+            health: 24,
+            maxHealth: 24,
+            tail: rand(0, 6.28),
+            locked: false,
+            leaving: false,
+            calf: true,
+            parent: mother,
+            hitCooldown: 0,
+            surfaceJump: 0,
+            jumpHeight: 0
+          });
+      }
+    }
+
+    function updateOrcas(dt) {
+      if (player.length >= 6.1 && orcaEligibleAt === Infinity) orcaEligibleAt = time + 5;
+      var appearanceChance = player.length >= 5.8 ? .12 : player.length > 4.7 ? .10 : player.length >= 4 ? .07 : .05;
+      var guaranteed = player.length >= 6.1 && !orcaGuaranteedUsed && time >= orcaEligibleAt;
+      if (guaranteed || (orcas.length === 0 && chancePerSecond(appearanceChance, dt))) {
+        spawnOrca(guaranteed);
+        if (guaranteed) orcaGuaranteedUsed = true;
+      }
+
+      for (var i = 0; i < orcas.length; i++) {
+        var o = orcas[i];
+        if (!o.calf && player.downwardBurst >= 3) {
+          o.leaving = true;
+          o.locked = false;
+        }
+        var desired;
+        var target;
+        var rivalTarget = null;
+        var dolphinTarget = null;
+        var bossTarget = null;
+        var nearestSharkTarget = null;
+        if (!o.calf && o.focusNearestShark) {
+          nearestSharkTarget = player;
+          var nearestSharkDistance = dist(o, player);
+          for (var ns = 0; ns < fish.length; ns++) {
+            if (fish[ns].kind === "rival") {
+              var rivalDistance = dist(o, fish[ns]);
+              if (rivalDistance < nearestSharkDistance) { nearestSharkTarget = fish[ns]; nearestSharkDistance = rivalDistance; }
+            }
+          }
+        }
+        if (!o.calf && o.huntRival) {
+          for (var rf = 0; rf < fish.length; rf++) {
+            if (fish[rf].kind === "rival" && dist(fish[rf], o) < 1400) { rivalTarget = fish[rf]; break; }
+          }
+          for (var df = 0; df < fish.length; df++) {
+            if (fish[df].kind === "dolphin" && !fish[df].deadDrift && dist(fish[df], o) < 1600) { dolphinTarget = fish[df]; break; }
+          }
+        }
+        if (!o.calf && o.huntBoss) {
+          for (var ob = 0; ob < bosses.length; ob++) {
+            if (dist(bosses[ob], o) < 1600) { bossTarget = bosses[ob]; break; }
+          }
+        }
+        if (o.calf && o.parent) {
+          desired = angleTo((o.parent.x - o.x) - Math.cos(o.parent.angle) * 110, (o.parent.y - o.y) + 85);
+          target = 4.0;
+        } else if (o.leaving) {
+          desired = -Math.PI / 2;
+          target = 8.2;
+        } else {
+          var huntTarget = nearestSharkTarget || bossTarget || dolphinTarget || rivalTarget || player;
+          desired = angleTo(huntTarget.x - o.x, huntTarget.y - o.y);
+          target = 22 / mphPerMS;
+        }
+        o.angle += angleDelta(o.angle, desired) * clamp(dt * (o.leaving ? 1.8 : .7), 0, 1);
+        var speed = Math.sqrt(o.vx * o.vx + o.vy * o.vy) / metersToPixels;
+        speed = lerp(speed, target, clamp(dt * (o.leaving ? 1.5 : .28), 0, 1));
+        o.vx = Math.cos(o.angle) * speed * metersToPixels;
+        o.vy = Math.sin(o.angle) * speed * metersToPixels;
+        o.x += o.vx * dt;
+        o.y += o.vy * dt;
+        if (o.y < 190 && o.surfaceJump <= 0 && chancePerSecond(o.calf ? .008 : .022, dt)) o.surfaceJump = rand(.85, 1.25);
+        if (o.surfaceJump > 0) {
+          o.surfaceJump -= dt;
+          o.jumpHeight = Math.sin(clamp(1 - o.surfaceJump / 1.25, 0, 1) * Math.PI) * (o.calf ? 42 : 78);
+        } else o.jumpHeight = 0;
+        o.tail += dt * (3.8 + speed * .55);
+        o.hitCooldown = Math.max(0, (o.hitCooldown || 0) - dt);
+        o.hitFlash = Math.max(0, (o.hitFlash || 0) - dt);
+        if (!o.calf && !o.leaving && o.hitCooldown <= 0 && dist(o, player) < radius(o) + radius(player) * .8) {
+          o.hitCooldown = 1.8;
+          player.health -= 2.4;
+          player.vx += Math.cos(o.angle) * 260;
+          player.vy += Math.sin(o.angle) * 260;
+          if (Math.random() < .42) {
+            player.surfaceJump = 1.05;
+            player.surfaceBurstJump = true;
+          }
+          if (player.health <= 0) { player.dead = true; player.deathReason = "ORCA IMPACT"; }
+        }
+        if (!o.calf && !o.leaving && o.hitCooldown <= 0) {
+          for (var sf = 0; sf < fish.length; sf++) {
+            var rival = fish[sf];
+            if (rival.kind === "rival" && dist(o, rival) < radius(o) + radius(rival) * .8) {
+              o.hitCooldown = 1.8;
+              rival.vx += Math.cos(o.angle) * 260;
+              rival.vy += Math.sin(o.angle) * 260;
+              rival.surfaceJump = 1.05;
+              rival.jumpHeight = 72;
+              break;
+            }
+          }
+          if (o.hitCooldown <= 0) {
+            for (var od = 0; od < fish.length; od++) {
+              var dolphin = fish[od];
+              if (dolphin.kind === "dolphin" && !dolphin.deadDrift && dist(o, dolphin) < radius(o) + radius(dolphin) * .8) {
+                o.hitCooldown = 1.8;
+                dolphin.health = 0;
+                dolphin.deadDrift = true;
+                dolphin.stun = 99;
+                break;
+              }
+            }
+          }
+          if (bossTarget && o.hitCooldown <= 0 && dist(o, bossTarget) < radius(o) + 150) {
+            o.hitCooldown = 1.8;
+            bossTarget.health -= 8;
+            bossTarget.hitTimer = .25;
+          }
+        }
+        if (o.y < -260 || Math.abs(o.x - player.x) > innerWidth * 2.3) o.leave = true;
+      }
+      orcas = orcas.filter(function (o) { return !o.leave; });
+    }
+
+    function pipeSharkScreenPos() {
+      return { x: lerp(150, innerWidth - 190, pipeProgress), y: innerHeight * .62 + clamp(mouse.y - innerHeight / 2, -120, 120) * .25 };
+    }
+
+    function bitePipeFish() {
+      var shark = pipeSharkScreenPos();
+      var mouth = { x: shark.x + Math.cos(player.angle) * 42, y: shark.y + Math.sin(player.angle) * 42 };
+      var best = null, bestD = Infinity;
+      for (var i = 0; i < pipeFish.length; i++) {
+        var f = pipeFish[i];
+        var fx = innerWidth * .63 - 185 + f.x;
+        var fy = innerHeight * .55 - 130 + f.y;
+        var d = Math.sqrt((mouth.x - fx) * (mouth.x - fx) + (mouth.y - fy) * (mouth.y - fy));
+        if (d < 58 && d < bestD) { best = f; bestD = d; }
+      }
+      if (!best) return false;
+      best.health -= 1;
+      if (best.health <= 0) {
+        var index = pipeFish.indexOf(best);
+        if (index >= 0) pipeFish.splice(index, 1);
+        player.eaten += clamp(best.length / 1.35, .35, 1.2);
+        player.length = lerp(3.048, 6.1, growthT());
+        player.health = Math.min(5, player.health + 2);
+      }
+      return true;
+    }
+
+    function bite() {
+      playBiteSound();
+      if (insideAquariumPipe) {
+        bitePipeFish();
+        return;
+      }
+      var mouth = {
+        x: player.x + Math.cos(player.angle) * player.length * metersToPixels * .42,
+        y: player.y + Math.sin(player.angle) * player.length * metersToPixels * .42
+      };
+      var best = null, bestD = Infinity;
+      for (var i = 0; i < fish.length; i++) {
+        var f = fish[i];
+        if (f.kind === "seaLion" && f.leap > 0) continue;
+        var a = angleTo(f.x - player.x, f.y - player.y);
+        var inArc = Math.abs(angleDelta(player.angle, a)) < .52;
+        var d = dist(mouth, f);
+        if (inArc && d < radius(f) + player.length * metersToPixels * .44 && d < bestD) {
+          best = f; bestD = d;
+        }
+      }
+      if (fishingBoat) {
+        var bait = { x: fishingBoat.x, y: fishingBoat.y + 334 + Math.sin(fishingBoat.baitPhase) * 12 };
+        if (dist(mouth, bait) < 58 && Math.abs(angleDelta(player.angle, angleTo(bait.x - player.x, bait.y - player.y))) < .9) {
+          player.dead = true;
+          player.deathReason = "BAIT HOOKED";
+          return;
+        }
+      }
+      for (var si = 0; si < shorePeople.length; si++) {
+        var person = shorePeople[si];
+        if (person.health > 0 && dist(mouth, person) < 72 && Math.abs(angleDelta(player.angle, angleTo(person.x - player.x, person.y - player.y))) < .9) {
+          person.health = 0;
+          person.alarmed = true;
+          shoreAlarmAt = time + 5;
+          return;
+        }
+      }
+      for (var bi = 0; bi < bosses.length; bi++) {
+        var b = bosses[bi];
+        var ba = angleTo(b.x - player.x, b.y - player.y);
+        var bd = dist(mouth, b);
+        if (Math.abs(angleDelta(player.angle, ba)) < .62 && bd < 185 && bd < bestD) {
+          best = b; bestD = bd;
+        }
+      }
+      if (!best) return;
+      if (best.kind === "boss") {
+        best.health -= 2.8;
+        best.hitTimer = .25;
+        return;
+      }
+      var head = { x: best.x + Math.cos(best.angle) * best.length * metersToPixels * .34, y: best.y + Math.sin(best.angle) * best.length * metersToPixels * .34 };
+      var tail = { x: best.x - Math.cos(best.angle) * best.length * metersToPixels * .42, y: best.y - Math.sin(best.angle) * best.length * metersToPixels * .42 };
+      var damage = 1;
+      if (dist(mouth, head) < dist(mouth, tail) && dist(mouth, head) < radius(best) * .8) damage = best.length < player.length ? 3 : 1.45;
+      if (dist(mouth, tail) < dist(mouth, head)) {
+        damage = .75;
+        best.stun = 1.5;
+        best.energy *= .35;
+      }
+      if (best.kind === "big" || best.kind === "tuna" || best.kind === "rival") best.state = "angered";
+      best.health -= damage;
+      if (best.health <= 0 || best.deadDrift || best.trapped > 0 || best.length < player.length * .55) {
+        best.leave = true;
+        player.eaten += best.growthReward || clamp(best.length / 1.35, .35, 2.2);
+        player.length = lerp(3.048, 6.1, growthT());
+        player.health = Math.min(5, player.health + 2);
+      }
+    }
+
+    function screenPos(o) {
+      return view === "top"
+        ? { x: innerWidth / 2 + (o.x - player.x), y: innerHeight / 2 + (o.y - player.y) * .62 }
+        : { x: innerWidth / 2 + (o.x - player.x), y: innerHeight / 2 + (o.y - player.y) };
+    }
+
+    function drawShoreAndSurface() {
+      if (view !== "side") return;
+      var surfaceY = innerHeight / 2 - player.y;
+      if (surfaceY < -180 || surfaceY > innerHeight + 180) return;
+      ctx.save();
+      ctx.fillStyle = "#8dc8e8";
+      ctx.fillRect(0, 0, innerWidth, Math.max(0, surfaceY - 8));
+      var cloud = function (x, y, s) {
+        ctx.fillStyle = "rgba(255,255,255,.84)";
+        ctx.beginPath();
+        ctx.arc(x, y, 22 * s, 0, Math.PI * 2);
+        ctx.arc(x + 25 * s, y - 9 * s, 30 * s, 0, Math.PI * 2);
+        ctx.arc(x + 58 * s, y, 21 * s, 0, Math.PI * 2);
+        ctx.fill();
+      };
+      cloud(90, 72, 1.05); cloud(innerWidth * .54, 105, .7); cloud(innerWidth - 130, 62, .9);
+      ctx.fillStyle = "#4b8c68";
+      ctx.beginPath();
+      ctx.moveTo(0, surfaceY - 28);
+      for (var sx = 0; sx <= innerWidth; sx += 70) ctx.lineTo(sx, surfaceY - 28 - Math.sin(sx * .009 + time * .12) * 18);
+      ctx.lineTo(innerWidth, surfaceY + 2); ctx.lineTo(0, surfaceY + 2); ctx.closePath(); ctx.fill();
+      ctx.strokeStyle = "rgba(238,255,255,.94)";
+      ctx.lineWidth = 4;
+      for (var wave = 0; wave < 3; wave++) {
+        ctx.beginPath();
+        for (var wx = -40; wx < innerWidth + 50; wx += 28) {
+          var wy = surfaceY + wave * 8 + Math.sin(wx * .026 + time * 1.6 + wave) * 4;
+          if (wx === -40) ctx.moveTo(wx, wy); else ctx.lineTo(wx, wy);
+        }
+        ctx.stroke();
+      }
+      ctx.restore();
+      var beachBlend = clamp(1 - Math.abs(player.x - beachX) / 1500, 0, 1);
+      drawBeachFeatures(surfaceY, beachBlend);
+      for (var pi = 0; pi < shorePeople.length; pi++) {
+        if (!shorePeople[pi].beach && beachBlend > .3) continue;
+        if (shorePeople[pi].beach && beachBlend < .04) continue;
+        drawShorePerson(shorePeople[pi]);
+      }
+      if (fishingBoat) drawFishingBoat(fishingBoat);
+      for (var di = 0; di < boatDivers.length; di++) drawDiver(boatDivers[di]);
+      if (aquariumNet.active) drawAquariumNet();
+    }
+
+    function drawBeachFeatures(surfaceY, blend) {
+      if (blend <= 0) return;
+      var shop = screenPos({ x: beachX + 300, y: -82 });
+      var aquarium = screenPos({ x: beachX + 850, y: -72 });
+      ctx.save();
+      ctx.globalAlpha = blend;
+      ctx.fillStyle = "#d7b276";
+      ctx.fillRect(0, surfaceY - 52, innerWidth, 42);
+      ctx.fillStyle = "#f3d69e";
+      ctx.fillRect(shop.x - 120, shop.y - 62, 240, 62);
+      ctx.fillStyle = "#e66b4a";
+      ctx.fillRect(shop.x - 138, shop.y - 78, 276, 18);
+      ctx.fillStyle = "#fff4d0";
+      ctx.font = "700 18px Arial"; ctx.textAlign = "center"; ctx.fillText("ICE CREAM", shop.x, shop.y - 35);
+      ctx.fillStyle = "#8bb7c8";
+      ctx.fillRect(aquarium.x - 190, aquarium.y - 78, 380, 78);
+      ctx.fillStyle = "#b7e7f0";
+      ctx.fillRect(aquarium.x - 150, aquarium.y - 58, 300, 40);
+      ctx.fillStyle = "#174b68";
+      ctx.font = "700 18px Arial"; ctx.fillText("AQUARIUM", aquarium.x, aquarium.y - 86);
+      ctx.fillStyle = "#182731";
+      ctx.beginPath(); ctx.ellipse(aquarium.x, aquarium.y + 112, 105, 62, 0, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = "#050c11";
+      ctx.beginPath(); ctx.ellipse(aquarium.x, aquarium.y + 112, 76, 40, 0, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = "rgba(245,248,232,.88)"; ctx.font = "12px Arial"; ctx.fillText("W: PIPE", aquarium.x, aquarium.y + 184);
+      ctx.restore();
+    }
+
+    function drawAquariumNet() {
+      var p = screenPos(aquariumNet);
+      ctx.save(); ctx.translate(p.x, p.y); ctx.rotate(Math.sin(time * .8) * .2);
+      ctx.strokeStyle = "rgba(212,226,214,.72)"; ctx.lineWidth = 3;
+      ctx.strokeRect(-70, -50, 140, 100);
+      for (var i = -2; i <= 2; i++) {
+        ctx.beginPath(); ctx.moveTo(i * 28, -50); ctx.lineTo(i * 28, 50); ctx.stroke();
+        ctx.beginPath(); ctx.moveTo(-70, i * 25); ctx.lineTo(70, i * 25); ctx.stroke();
+      }
+      ctx.restore();
+    }
+
+    function drawShorePerson(person) {
+      if (person.health <= 0) return;
+      var p = screenPos(person);
+      ctx.save(); ctx.translate(p.x, p.y);
+      ctx.rotate(Math.sin(time * 2.8 + person.x) * .08);
+      ctx.fillStyle = "#f0c7a4"; ctx.beginPath(); ctx.arc(38, -4, 11, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = "#e8e0c8"; ctx.beginPath(); ctx.ellipse(0, 2, 45, 12, 0, 0, Math.PI * 2); ctx.fill();
+      ctx.strokeStyle = "#243950"; ctx.lineWidth = 5; ctx.beginPath();
+      ctx.moveTo(8, -2); ctx.lineTo(34, -23 + Math.sin(time * 4 + person.x) * 5);
+      ctx.moveTo(-12, 4); ctx.lineTo(-42, 15 + Math.cos(time * 3 + person.x) * 5);
+      ctx.stroke();
+      ctx.fillStyle = "rgba(248,251,255,.9)"; ctx.font = "700 11px Arial"; ctx.textAlign = "center"; ctx.fillText("SWIM", 0, 34);
+      ctx.restore();
+    }
+
+    function drawFishingBoat(boat) {
+      var p = screenPos(boat);
+      ctx.save(); ctx.translate(p.x, p.y);
+      var sway = Math.sin(time * .8) * 3;
+      ctx.fillStyle = "#3a2d29"; ctx.beginPath(); ctx.moveTo(-390, 0); ctx.lineTo(390, 0); ctx.lineTo(280, 86); ctx.lineTo(-285, 86); ctx.closePath(); ctx.fill();
+      ctx.fillStyle = "#d7e2e1"; ctx.fillRect(-95, -112, 190, 112);
+      ctx.fillStyle = "#d85c42"; ctx.fillRect(-22, -160, 44, 48);
+      ctx.fillStyle = "#f0c7a4"; ctx.beginPath(); ctx.arc(6, -72, 15, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = "#263a48"; ctx.fillRect(-7, -58, 25, 43);
+      ctx.strokeStyle = "#090c10"; ctx.lineWidth = 4; ctx.beginPath(); ctx.moveTo(5, -58); ctx.lineTo(5, 330 + sway); ctx.stroke();
+      var lureY = 334 + sway;
+      ctx.fillStyle = "#587f8d"; ctx.beginPath(); ctx.ellipse(5, lureY, 30, 12, 0, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = "#d8edf0"; ctx.beginPath(); ctx.moveTo(-18, lureY); ctx.lineTo(-38, lureY - 12); ctx.lineTo(-32, lureY + 12); ctx.closePath(); ctx.fill();
+      ctx.fillStyle = "#11191d"; ctx.beginPath(); ctx.arc(18, lureY - 3, 2, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = "#f4e3a2"; ctx.font = "700 16px Arial"; ctx.textAlign = "center"; ctx.fillText("HARPOON " + boat.ammo + "/10", 0, 112);
+      ctx.restore();
+    }
+
+    function drawDiver(diver) {
+      var p = screenPos(diver);
+      ctx.save(); ctx.translate(p.x, p.y); ctx.rotate(diver.angle);
+      ctx.fillStyle = "#172733"; ctx.beginPath(); ctx.ellipse(0, 0, 22, 9, 0, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = "#c4dce0"; ctx.beginPath(); ctx.arc(18, -2, 8, 0, Math.PI * 2); ctx.fill();
+      ctx.strokeStyle = "#e8f4ee"; ctx.lineWidth = 3; ctx.beginPath(); ctx.moveTo(5, -7); ctx.lineTo(18, -22); ctx.stroke();
+      ctx.strokeStyle = "#dce8df"; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(22, -22); ctx.lineTo(54, -22); ctx.stroke();
+      ctx.fillStyle = "#dae5e5"; ctx.fillRect(48, -25, 18, 5);
+      ctx.restore();
+    }
+
+    function drawWater() {
+      var depth = clamp(player.y / 1800, 0, 1);
+      var g = ctx.createLinearGradient(0, 0, 0, innerHeight);
+      g.addColorStop(0, "rgb(" + Math.round(18 - depth * 10) + "," + Math.round(103 - depth * 52) + "," + Math.round(132 - depth * 76) + ")");
+      g.addColorStop(.52, "rgb(" + Math.round(4 - depth * 3) + "," + Math.round(58 - depth * 34) + "," + Math.round(84 - depth * 49) + ")");
+      g.addColorStop(1, "rgb(1," + Math.round(17 - depth * 9) + "," + Math.round(30 - depth * 16) + ")");
+      ctx.fillStyle = g;
+      ctx.fillRect(0, 0, innerWidth, innerHeight);
+      var shallows = clamp(1 - Math.abs(player.x - beachX) / 1500, 0, 1);
+      if (shallows > 0) {
+        ctx.fillStyle = "rgba(88,168,181," + (shallows * .22) + ")";
+        ctx.fillRect(0, 0, innerWidth, innerHeight);
+      }
+      drawShoreAndSurface();
+      ctx.save();
+      ctx.globalAlpha = .22;
+      ctx.strokeStyle = "#c9f6ff";
+      for (var i = 0; i < 12; i++) {
+        var y = ((i * 90 + time * 20 - player.y * .02) % (innerHeight + 120)) - 60;
+        ctx.beginPath();
+        for (var x = -80; x < innerWidth + 90; x += 40) {
+          var wave = Math.sin(x * .012 + time + i) * 8;
+          if (x === -80) ctx.moveTo(x, y + wave); else ctx.lineTo(x, y + wave);
+        }
+        ctx.stroke();
+      }
+      ctx.restore();
+      ctx.save();
+      for (var p = 0; p < particles.length; p++) {
+        var part = particles[p];
+        var speedPull = player.speedMS * (view === "side" ? 9 : 5);
+        var px = (part.x - player.x * (.02 + part.z * .03) - time * (12 + part.z * 24 + speedPull)) % (innerWidth + 40);
+        var py = (part.y - player.y * (.015 + part.z * .02) + Math.sin(time + part.x) * 6) % (innerHeight + 40);
+        if (px < -20) px += innerWidth + 40;
+        if (py < -20) py += innerHeight + 40;
+        ctx.globalAlpha = .12 + part.z * .28;
+        ctx.fillStyle = "#e9fbff";
+        ctx.beginPath();
+        ctx.arc(px, py, part.r, 0, Math.PI * 2);
+        ctx.fill();
+      }
+      ctx.restore();
+      for (var wr = 0; wr < wrecks.length; wr++) drawWreck(wrecks[wr]);
+    }
+
+    function drawWreck(wreck) {
+      var p = screenPos(wreck);
+      if (p.y < -420 || p.y > innerHeight + 420) return;
+      ctx.save();
+      ctx.translate(p.x, p.y);
+      ctx.globalAlpha = .9;
+      ctx.fillStyle = "rgba(20,25,25,.82)";
+      ctx.beginPath();
+      ctx.moveTo(-wreck.w * .48, wreck.h * .22);
+      ctx.lineTo(wreck.w * .32, wreck.h * .08);
+      ctx.lineTo(wreck.w * .48, wreck.h * .32);
+      ctx.lineTo(-wreck.w * .36, wreck.h * .42);
+      ctx.closePath();
+      ctx.fill();
+      ctx.fillStyle = "rgba(5,12,15,.92)";
+      ctx.beginPath();
+      ctx.ellipse(-wreck.w * .12, wreck.h * .2, 115, 58, -.08, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.strokeStyle = "rgba(120,142,130,.42)";
+      ctx.lineWidth = 9;
+      for (var i = 0; i < 7; i++) {
+        ctx.beginPath();
+        ctx.moveTo(-wreck.w * .42 + i * 120, wreck.h * .2 + Math.sin(i) * 15);
+        ctx.lineTo(-wreck.w * .35 + i * 110, wreck.h * .38);
+        ctx.stroke();
+      }
+      ctx.fillStyle = "rgba(7,8,8,.92)";
+      ctx.beginPath();
+      ctx.ellipse(-wreck.w * .56, wreck.h * .48, 520, 120, 0, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.restore();
+    }
+
+    function drawSurfaceSplash(x, y, scale) {
+      ctx.save();
+      ctx.globalAlpha = .5;
+      ctx.strokeStyle = "rgba(220,250,255,.9)";
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.ellipse(x, y + 10 * scale, 28 * scale, 7 * scale, 0, 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.beginPath();
+      ctx.moveTo(x - 8 * scale, y + 4 * scale);
+      ctx.lineTo(x - 20 * scale, y - 12 * scale);
+      ctx.moveTo(x + 8 * scale, y + 4 * scale);
+      ctx.lineTo(x + 20 * scale, y - 12 * scale);
+      ctx.stroke();
+      ctx.restore();
+    }
+
+    function drawFish(f) {
+      var p = screenPos(f);
+      if (p.x < -260 || p.x > innerWidth + 260 || p.y < -180 || p.y > innerHeight + 180) return;
+      if (f.jumpHeight > 0) {
+        drawSurfaceSplash(p.x, p.y, clamp(f.length / 3, .35, 1.5));
+        p.y -= f.jumpHeight;
+      }
+      var px = f.length * metersToPixels, w = px * .25;
+      var beat = Math.sin(f.tail) * w * (.32 + Math.min(f.baseSpeed, 4) * .035);
+      if (f.kind === "rival") { drawRivalShark(f, p.x, p.y); return; }
+      if (f.kind === "seaLion") { drawSeaLion(f, p.x, p.y); return; }
+      if (f.kind === "dolphin") { drawDolphin(f, p.x, p.y); return; }
+      if (f.kind === "ray") { drawRay(f, p.x, p.y); return; }
+      if (f.kind === "turtle") { drawTurtle(f, p.x, p.y); return; }
+      if (f.kind === "jelly") { drawJelly(f, p.x, p.y); return; }
+      ctx.save();
+      ctx.translate(p.x, p.y);
+      ctx.rotate(f.angle);
+      ctx.globalAlpha = f.kind === "school" ? .86 : .96;
+      ctx.fillStyle = creatureColor(f.kind);
+      ctx.beginPath();
+      ctx.ellipse(0, 0, f.kind === "tuna" ? px * .62 : px * .5, f.kind === "tuna" ? w * .72 : w, 0, 0, Math.PI * 2);
+      ctx.fill();
+      if (f.kind === "tuna") {
+        ctx.fillStyle = "#d1edf2";
+        ctx.beginPath(); ctx.ellipse(px * .08, w * .25, px * .22, w * .18, 0, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = "#263f56";
+        ctx.beginPath(); ctx.moveTo(-px * .08, -w * .5); ctx.lineTo(-px * .18, -w * 1.15); ctx.lineTo(px * .04, -w * .42); ctx.fill();
+      }
+      ctx.fillStyle = "rgba(38,59,70,.9)";
+      ctx.beginPath();
+      ctx.moveTo(-px * .46, beat);
+      ctx.lineTo(-px * .68, -w * .86 + beat * .35);
+      ctx.lineTo(-px * .62, beat * .15);
+      ctx.lineTo(-px * .68, w * .86 + beat * .35);
+      ctx.fill();
+      if (f.baseSpeed > 2.1) {
+        ctx.strokeStyle = "rgba(220,248,255,.22)";
+        ctx.lineWidth = 1.5;
+        ctx.beginPath(); ctx.moveTo(-px * .7, beat); ctx.lineTo(-px * 1.05, beat * .4); ctx.stroke();
+      }
+      ctx.fillStyle = "#07151d";
+      ctx.beginPath();
+      ctx.arc(px * .32, -w * .2, Math.max(1.5, w * .08), 0, Math.PI * 2);
+      ctx.fill();
+      ctx.restore();
+    }
+
+    function drawRivalShark(s, x, y) {
+      var px = s.length * metersToPixels * 1.08, w = px * .2;
+      ctx.save(); ctx.translate(x, y); ctx.rotate(s.angle);
+      var beat = Math.sin(s.tail) * w * .22;
+      var g = ctx.createLinearGradient(-px * .45, -w, px * .45, w);
+      g.addColorStop(0, "#465d6a"); g.addColorStop(.55, "#c8d6da"); g.addColorStop(1, "#405866");
+      ctx.fillStyle = g;
+      ctx.beginPath();
+      ctx.moveTo(px * .47, 0);
+      ctx.bezierCurveTo(px * .24, -w, -px * .26, -w * .92, -px * .45, beat);
+      ctx.bezierCurveTo(-px * .18, w * .9, px * .24, w * .75, px * .47, 0);
+      ctx.fill();
+      ctx.fillStyle = "#2b3c45";
+      ctx.beginPath(); ctx.moveTo(-px * .08, -w * .72); ctx.lineTo(-px * .2, -w * 1.55); ctx.lineTo(px * .08, -w * .55); ctx.fill();
+      ctx.beginPath(); ctx.moveTo(-px * .43, beat); ctx.lineTo(-px * .64, -w * .72); ctx.lineTo(-px * .55, 0); ctx.lineTo(-px * .66, w * .72); ctx.fill();
+      ctx.fillStyle = "#061017"; ctx.beginPath(); ctx.arc(px * .35, -w * .23, Math.max(2, w * .08), 0, Math.PI * 2); ctx.fill();
+      ctx.restore();
+    }
+
+    function drawSeaLion(s, x, y) {
+      var px = s.length * metersToPixels * 1.05, w = px * .22;
+      ctx.save(); ctx.translate(x, y); ctx.rotate(s.angle);
+      ctx.fillStyle = "#80634f";
+      ctx.beginPath(); ctx.ellipse(0, 0, px * .48, w, 0, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = "#a9876c";
+      ctx.beginPath(); ctx.ellipse(px * .4, -w * .12, px * .2, w * .75, 0, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = "#1b1715";
+      ctx.beginPath(); ctx.arc(px * .46, -w * .25, Math.max(2, w * .1), 0, Math.PI * 2); ctx.fill();
+      ctx.strokeStyle = "#513c31"; ctx.lineWidth = 2;
+      ctx.beginPath(); ctx.moveTo(px * .47, w * .05); ctx.lineTo(px * .67, w * .2); ctx.moveTo(px * .47, w * .05); ctx.lineTo(px * .68, -.02); ctx.stroke();
+      ctx.fillStyle = "#594337";
+      ctx.beginPath(); ctx.moveTo(-px * .4, 0); ctx.lineTo(-px * .68, -w * .75 + Math.sin(s.tail) * 4); ctx.lineTo(-px * .58, 0); ctx.lineTo(-px * .68, w * .75 + Math.sin(s.tail) * 4); ctx.fill();
+      ctx.restore();
+    }
+
+    function drawDolphin(d, x, y) {
+      var px = d.length * metersToPixels * .95, w = px * .16;
+      ctx.save(); ctx.translate(x, y); ctx.rotate(d.angle);
+      ctx.fillStyle = "#6f8998";
+      ctx.beginPath(); ctx.ellipse(0, 0, px * .5, w, 0, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = "#b9d1d5";
+      ctx.beginPath(); ctx.ellipse(px * .18, w * .35, px * .28, w * .48, 0, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = "#506875";
+      ctx.beginPath(); ctx.moveTo(px * .15, -w * .65); ctx.lineTo(px * .05, -w * 1.7); ctx.lineTo(px * .32, -w * .55); ctx.fill();
+      ctx.beginPath(); ctx.moveTo(-px * .45, 0); ctx.lineTo(-px * .72, -w * .75); ctx.lineTo(-px * .62, 0); ctx.lineTo(-px * .72, w * .75); ctx.fill();
+      ctx.fillStyle = "#101b21"; ctx.beginPath(); ctx.arc(px * .38, -w * .2, Math.max(2, w * .1), 0, Math.PI * 2); ctx.fill();
+      ctx.restore();
+    }
+
+    function drawRay(f, x, y) {
+      var px = f.length * metersToPixels;
+      ctx.save(); ctx.translate(x, y); ctx.rotate(f.angle);
+      ctx.fillStyle = "#61798a";
+      ctx.beginPath();
+      ctx.moveTo(px * .48, 0);
+      ctx.quadraticCurveTo(0, -px * .42, -px * .45, -px * .08);
+      ctx.lineTo(-px * .82, 0);
+      ctx.quadraticCurveTo(0, px * .42, px * .48, 0);
+      ctx.fill();
+      ctx.strokeStyle = "#425767"; ctx.lineWidth = 3; ctx.beginPath(); ctx.moveTo(-px * .65, 0); ctx.lineTo(-px * 1.25, 0); ctx.stroke();
+      ctx.restore();
+    }
+
+    function drawTurtle(f, x, y) {
+      var px = f.length * metersToPixels, w = px * .34;
+      ctx.save(); ctx.translate(x, y); ctx.rotate(f.angle);
+      ctx.fillStyle = "#536f50"; ctx.beginPath(); ctx.ellipse(0, 0, px * .42, w, 0, 0, Math.PI * 2); ctx.fill();
+      ctx.strokeStyle = "#8fb083"; ctx.lineWidth = 2; ctx.stroke();
+      ctx.fillStyle = "#6f8b63";
+      ctx.beginPath(); ctx.ellipse(px * .45, 0, px * .14, w * .45, 0, 0, Math.PI * 2); ctx.fill();
+      ctx.beginPath(); ctx.ellipse(-px * .15, -w * .95, px * .18, w * .24, -.4, 0, Math.PI * 2); ctx.fill();
+      ctx.beginPath(); ctx.ellipse(-px * .15, w * .95, px * .18, w * .24, .4, 0, Math.PI * 2); ctx.fill();
+      ctx.restore();
+    }
+
+    function drawJelly(f, x, y) {
+      var px = f.length * metersToPixels;
+      ctx.save(); ctx.translate(x, y);
+      ctx.globalAlpha = .58;
+      ctx.fillStyle = "#c9d8ee"; ctx.beginPath(); ctx.arc(0, -px * .1, px * .34, Math.PI, 0); ctx.lineTo(px * .34, px * .08); ctx.quadraticCurveTo(0, px * .24, -px * .34, px * .08); ctx.fill();
+      ctx.strokeStyle = "#dfe9ff"; ctx.lineWidth = 2;
+      for (var i = -2; i <= 2; i++) { ctx.beginPath(); ctx.moveTo(i * px * .1, px * .05); ctx.quadraticCurveTo(i * px * .15 + Math.sin(time * 3 + i) * 6, px * .45, i * px * .08, px * .75); ctx.stroke(); }
+      ctx.restore();
+    }
+
+    function drawItem(item) {
+      if (item.picked && player.heldItem !== item) return;
+      var p = screenPos(item);
+      if (p.x < -120 || p.x > innerWidth + 120 || p.y < -120 || p.y > innerHeight + 120) return;
+      ctx.save();
+      ctx.translate(p.x, p.y);
+      if (item.type === "harpoon") {
+        ctx.rotate(player.heldItem === item ? player.angle : -.2);
+        ctx.strokeStyle = "#d8e3df";
+        ctx.lineWidth = 5;
+        ctx.beginPath();
+        ctx.moveTo(-34, 0);
+        ctx.lineTo(44, 0);
+        ctx.stroke();
+        ctx.fillStyle = "#6f4935";
+        ctx.fillRect(-28, 7, 42, 10);
+        ctx.fillStyle = "#d8e3df";
+        for (var a = 0; a < item.ammo; a++) ctx.fillRect(-14 + a * 16, -12, 10, 3);
+      } else if (item.type === "net") {
+        ctx.strokeStyle = "#d9d1b2";
+        ctx.lineWidth = 2;
+        for (var i = -2; i <= 2; i++) {
+          ctx.beginPath(); ctx.moveTo(i * 10, -24); ctx.lineTo(i * 10, 24); ctx.stroke();
+          ctx.beginPath(); ctx.moveTo(-24, i * 10); ctx.lineTo(24, i * 10); ctx.stroke();
+        }
+        ctx.strokeStyle = "#efe5be";
+        ctx.lineWidth = 4;
+        ctx.strokeRect(-26, -26, 52, 52);
+      } else {
+        ctx.fillStyle = "#c89627";
+        ctx.fillRect(-22, -14, 44, 28);
+        ctx.fillStyle = "#ffe28b";
+        ctx.fillRect(-12, -20, 24, 8);
+      }
+      ctx.restore();
+    }
+
+    function drawProjectile(p) {
+      var s = screenPos(p);
+      ctx.save();
+      ctx.translate(s.x, s.y);
+      ctx.rotate(Math.atan2(p.vy, p.vx));
+      ctx.strokeStyle = "#eefaff";
+      ctx.lineWidth = 3;
+      ctx.beginPath();
+      ctx.moveTo(-24, 0);
+      ctx.lineTo(24, 0);
+      ctx.stroke();
+      ctx.fillStyle = "#eefaff";
+      ctx.beginPath();
+      ctx.moveTo(28, 0);
+      ctx.lineTo(14, -6);
+      ctx.lineTo(14, 6);
+      ctx.fill();
+      ctx.restore();
+    }
+
+    function drawBossProjectile(p) {
+      var s = screenPos(p);
+      if (s.x < -80 || s.x > innerWidth + 80 || s.y < -80 || s.y > innerHeight + 80) return;
+      ctx.save();
+      ctx.translate(s.x, s.y);
+      ctx.rotate(time * p.spin);
+      if (p.kind === "plank") {
+        ctx.fillStyle = "#70513a";
+        ctx.fillRect(-p.size * 1.4, -p.size * .28, p.size * 2.8, p.size * .56);
+        ctx.strokeStyle = "#3b2b20";
+        ctx.strokeRect(-p.size * 1.4, -p.size * .28, p.size * 2.8, p.size * .56);
+      } else {
+        ctx.fillStyle = "#59616a";
+        ctx.beginPath();
+        ctx.ellipse(0, 0, p.size, p.size * .72, .2, 0, Math.PI * 2);
+        ctx.fill();
+      }
+      ctx.restore();
+    }
+
+    function drawBoss(b) {
+      var p = screenPos(b);
+      if (p.x < -420 || p.x > innerWidth + 420 || p.y < -360 || p.y > innerHeight + 360) return;
+      ctx.save();
+      ctx.translate(p.x, p.y);
+      ctx.rotate(b.angle);
+      ctx.globalAlpha = b.hitTimer > 0 ? .82 : .96;
+      ctx.fillStyle = "#6d3457";
+      ctx.beginPath();
+      ctx.ellipse(0, 0, 90, 62, 0, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = "#8d4a76";
+      ctx.beginPath();
+      ctx.ellipse(36, -12, 58, 44, 0, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = "#101018";
+      ctx.beginPath(); ctx.arc(54, -22, 7, 0, Math.PI * 2); ctx.fill();
+      ctx.beginPath(); ctx.arc(58, 10, 6, 0, Math.PI * 2); ctx.fill();
+      ctx.strokeStyle = "#7e4169";
+      ctx.lineWidth = 16;
+      ctx.lineCap = "round";
+      for (var i = 0; i < 8; i++) {
+        var spread = (i - 3.5) * .28;
+        var len = 125 + (i % 3) * 28;
+        ctx.beginPath();
+        ctx.moveTo(-45, (i - 3.5) * 11);
+        ctx.quadraticCurveTo(-95, Math.sin(time * 2.5 + i) * 32 + spread * 85, -len, Math.sin(time * 3 + i) * 45 + spread * 145);
+        ctx.stroke();
+      }
+      ctx.restore();
+    }
+
+    function drawBossHud() {
+      if (!bosses.length) return;
+      var b = bosses[0];
+      var x = innerWidth - 260, y = 118, w = 220, h = 13;
+      ctx.save();
+      ctx.fillStyle = "rgba(1,9,14,.72)";
+      ctx.fillRect(x, y, w, h);
+      ctx.strokeStyle = "rgba(255,230,230,.75)";
+      ctx.strokeRect(x, y, w, h);
+      ctx.fillStyle = "#b3225f";
+      ctx.fillRect(x, y, w * clamp(b.health / b.maxHealth, 0, 1), h);
+      ctx.fillStyle = "rgba(255,245,250,.9)";
+      ctx.font = "700 11px Arial";
+      ctx.textAlign = "right";
+      ctx.fillText("DEEP WRECK BOSS", x + w, y - 5);
+      var d = dist(b, player);
+      if (d > innerWidth * .8) {
+        ctx.textAlign = "right";
+        ctx.fillStyle = "rgba(255,245,250,.75)";
+        ctx.font = "12px Arial";
+        ctx.fillText("深海沉船方向  " + Math.round(d / metersToPixels) + "m", x + w, y + 31);
+      }
+      ctx.restore();
+    }
+
+    function drawOrca(o) {
+      var p = screenPos(o);
+      if (p.x < -420 || p.x > innerWidth + 420 || p.y < -260 || p.y > innerHeight + 260) return;
+      if (o.jumpHeight > 0) {
+        drawSurfaceSplash(p.x, p.y, o.calf ? .7 : 1.45);
+        p.y -= o.jumpHeight;
+      }
+      var px = o.length * metersToPixels * 1.05;
+      var w = px * .19;
+      ctx.save();
+      ctx.translate(p.x, p.y);
+      ctx.rotate(o.angle);
+      var beat = Math.sin(o.tail) * w * .2;
+      ctx.shadowColor = "rgba(0,0,0,.55)";
+      ctx.shadowBlur = o.calf ? 10 : 24;
+      ctx.shadowOffsetY = o.calf ? 5 : 13;
+      ctx.fillStyle = "#0b1116";
+      ctx.beginPath();
+      ctx.moveTo(px * .5, 0);
+      ctx.bezierCurveTo(px * .24, -w * 1.05, -px * .28, -w * .9, -px * .5, beat);
+      ctx.bezierCurveTo(-px * .22, w * .95, px * .25, w * .78, px * .5, 0);
+      ctx.fill();
+      ctx.fillStyle = "#f4f8f8";
+      ctx.beginPath();
+      ctx.ellipse(px * .13, w * .45, px * .24, w * .36, -.12, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.beginPath();
+      ctx.ellipse(px * .27, -w * .32, px * .12, w * .22, -.22, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = "#0b1116";
+      ctx.beginPath();
+      ctx.ellipse(px * .36, -w * .2, Math.max(2, w * .07), Math.max(2, w * .08), 0, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = "#080d12";
+      ctx.beginPath();
+      ctx.moveTo(-px * .06, -w * .82);
+      ctx.lineTo(-px * .18, -w * (o.calf ? 1.3 : 2.05));
+      ctx.lineTo(px * .11, -w * .68);
+      ctx.fill();
+      ctx.beginPath();
+      ctx.moveTo(-px * .48, beat);
+      ctx.lineTo(-px * .7, -w * .82 + beat * .4);
+      ctx.lineTo(-px * .6, 0);
+      ctx.lineTo(-px * .72, w * .82 + beat * .4);
+      ctx.fill();
+      if (o.leaving && !o.calf) {
+        ctx.globalAlpha = .35;
+        ctx.strokeStyle = "#e8fbff";
+        ctx.lineWidth = 2;
+        for (var i = 0; i < 5; i++) {
+          ctx.beginPath();
+          ctx.arc(px * .1 - i * 18, -w * (1.2 + i * .08), 12 + i * 5, 0, Math.PI * 2);
+          ctx.stroke();
+        }
+      }
+      ctx.restore();
+    }
+
+    function drawShark() {
+      var px = player.length * metersToPixels * 1.12;
+      var w = px * .205;
+      ctx.save();
+      var sharkScreen = insideAquariumPipe ? pipeSharkScreenPos() : { x: innerWidth / 2, y: innerHeight / 2 };
+      if (!insideAquariumPipe && player.jumpHeight > 0) drawSurfaceSplash(sharkScreen.x, sharkScreen.y, 1.15);
+      ctx.translate(sharkScreen.x, sharkScreen.y - (insideAquariumPipe ? 0 : player.jumpHeight));
+      ctx.rotate(player.angle);
+      var flip = player.angle > Math.PI / 2 || player.angle < -Math.PI / 2;
+      if (flip) ctx.scale(1, -1);
+      var power = clamp(player.speedMS / 11.4, 0, 1);
+      var beat = Math.sin(player.tail) * w * (.17 + power * .16);
+      var bodyFlex = Math.sin(player.tail - .75) * w * (.035 + power * .04);
+      ctx.shadowColor = "rgba(0,0,0,.45)";
+      ctx.shadowBlur = 18;
+      ctx.shadowOffsetY = 10;
+      var body = ctx.createLinearGradient(-px * .44, -w, px * .44, w);
+      body.addColorStop(0, "#516979");
+      body.addColorStop(.38, "#a0b4bf");
+      body.addColorStop(.58, "#dbe5e8");
+      body.addColorStop(1, "#4b6370");
+      ctx.fillStyle = body;
+      ctx.beginPath();
+      ctx.moveTo(px * .47, 0);
+      ctx.bezierCurveTo(px * .24, -w * 1.05, -px * .27, -w * .95 + bodyFlex, -px * .45, beat);
+      ctx.bezierCurveTo(-px * .2, w * .95 + bodyFlex, px * .24, w * .78, px * .47, 0);
+      ctx.fill();
+      ctx.fillStyle = "rgba(40,58,66,.94)";
+      ctx.beginPath();
+      ctx.moveTo(-px * .1, -w * .76);
+      ctx.lineTo(-px * .22, -w * 1.62);
+      ctx.lineTo(px * .06, -w * .58);
+      ctx.fill();
+      ctx.beginPath();
+      ctx.moveTo(-px * .42, beat);
+      ctx.lineTo(-px * .62, -w * .72 + beat * .4);
+      ctx.lineTo(-px * .53, 0);
+      ctx.lineTo(-px * .65, w * .72 + beat * .4);
+      ctx.fill();
+      ctx.fillStyle = "rgba(232,239,240,.92)";
+      ctx.beginPath();
+      ctx.ellipse(px * .1, w * .28, px * .2, w * .35, .15, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = "#061017";
+      ctx.beginPath();
+      ctx.arc(px * .35, -w * .26, Math.max(2, w * .08), 0, Math.PI * 2);
+      ctx.fill();
+      ctx.strokeStyle = "rgba(7,12,16,.9)";
+      ctx.lineWidth = Math.max(2, w * .08);
+      ctx.beginPath();
+      ctx.moveTo(px * .38, w * .14);
+      ctx.quadraticCurveTo(px * .49, w * (.17 + player.mouth * .18), px * .55, w * (.02 + player.mouth * .12));
+      ctx.stroke();
+      if (player.mouth > .08) {
+        ctx.fillStyle = "rgba(4,5,6,.86)";
+        ctx.beginPath();
+        ctx.ellipse(px * .49, w * .11, px * .12 * player.mouth, w * .22 * player.mouth, -.1, 0, Math.PI * 2);
+        ctx.fill();
+      }
+      ctx.restore();
+
+      if (player.speedMS > 7.2) {
+        ctx.save();
+        ctx.translate(innerWidth / 2, innerHeight / 2);
+        ctx.rotate(player.angle);
+        ctx.globalAlpha = clamp((player.speedMS - 7.2) / 4.2, 0, .36);
+        ctx.strokeStyle = "#d8f7ff";
+        ctx.lineWidth = 1.5;
+        for (var s = 0; s < 9; s++) {
+          var off = (s - 4) * w * .45;
+          ctx.beginPath();
+          ctx.moveTo(-px * (.7 + s * .045), off);
+          ctx.lineTo(-px * (1.2 + s * .06), off + Math.sin(time * 8 + s) * 5);
+          ctx.stroke();
+        }
+        ctx.restore();
+      }
+    }
+
+    function drawPipeInterior() {
+      var g = ctx.createLinearGradient(0, 0, innerWidth, innerHeight);
+      g.addColorStop(0, "#101820"); g.addColorStop(.5, "#263a42"); g.addColorStop(1, "#080d12");
+      ctx.fillStyle = g; ctx.fillRect(0, 0, innerWidth, innerHeight);
+      ctx.save();
+      ctx.strokeStyle = "rgba(136,178,183,.35)"; ctx.lineWidth = 110; ctx.lineCap = "round";
+      ctx.beginPath(); ctx.moveTo(-120, innerHeight * .72); ctx.bezierCurveTo(innerWidth * .2, innerHeight * .18, innerWidth * .45, innerHeight * .82, innerWidth + 140, innerHeight * .28); ctx.stroke();
+      ctx.strokeStyle = "rgba(5,12,16,.75)"; ctx.lineWidth = 82;
+      ctx.beginPath(); ctx.moveTo(-120, innerHeight * .72); ctx.bezierCurveTo(innerWidth * .2, innerHeight * .18, innerWidth * .45, innerHeight * .82, innerWidth + 140, innerHeight * .28); ctx.stroke();
+      ctx.strokeStyle = "rgba(155,205,205,.22)"; ctx.lineWidth = 3;
+      for (var ring = 0; ring < 7; ring++) {
+        var rx = 90 + ring * 160;
+        ctx.beginPath(); ctx.ellipse(rx, innerHeight * (.55 + Math.sin(ring) * .12), 48, 44, .4, 0, Math.PI * 2); ctx.stroke();
+      }
+      ctx.restore();
+      var tankX = innerWidth * .63, tankY = innerHeight * .55;
+      ctx.fillStyle = "#17252c"; ctx.fillRect(tankX - 205, tankY - 150, 410, 300);
+      ctx.fillStyle = "#327b91"; ctx.fillRect(tankX - 185, tankY - 130, 370, 260);
+      ctx.strokeStyle = "rgba(218,249,255,.68)"; ctx.lineWidth = 5; ctx.strokeRect(tankX - 185, tankY - 130, 370, 260);
+      for (var tf = 0; tf < pipeFish.length; tf++) {
+        var tankFish = pipeFish[tf];
+        var fishX = tankX - 185 + tankFish.x;
+        var fishY = tankY - 130 + tankFish.y;
+        var fishPx = tankFish.length * 22;
+        ctx.save(); ctx.translate(fishX, fishY); ctx.scale(tankFish.vx, 1);
+        ctx.fillStyle = tf % 2 ? "#e2b77d" : "#d8eef0";
+        ctx.beginPath(); ctx.ellipse(0, 0, fishPx, fishPx * .42, 0, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = "rgba(14,46,58,.8)"; ctx.beginPath(); ctx.moveTo(-fishPx * .7, 0); ctx.lineTo(-fishPx * 1.35, -fishPx * .5); ctx.lineTo(-fishPx * 1.25, fishPx * .5); ctx.fill();
+        ctx.restore();
+      }
+      ctx.fillStyle = "#d7c89e"; ctx.font = "700 16px Arial"; ctx.textAlign = "center"; ctx.fillText("LARGE AQUARIUM", tankX, tankY + 178);
+      ctx.strokeStyle = "#52666b"; ctx.lineWidth = 40; ctx.beginPath(); ctx.moveTo(tankX + 205, tankY + 20); ctx.lineTo(innerWidth + 50, tankY - 80); ctx.stroke();
+      ctx.strokeStyle = "#101b21"; ctx.lineWidth = 28; ctx.beginPath(); ctx.moveTo(tankX + 205, tankY + 20); ctx.lineTo(innerWidth + 50, tankY - 80); ctx.stroke();
+      ctx.fillStyle = "rgba(232,250,246,.86)"; ctx.font = "700 14px Arial";
+      ctx.fillText(pipeProgress >= .92 ? "SECOND OUTLET READY - PRESS W" : "SWIM FORWARD TO THE LARGE TANK", innerWidth / 2, innerHeight - 54);
+      var boards = [
+        { x: 120, y: 110, title: "GREAT WHITE", color: "#d6e5ea" },
+        { x: innerWidth - 270, y: 150, title: "SEA LION", color: "#b88e72" },
+        { x: innerWidth * .48, y: innerHeight - 118, title: "ORCA", color: "#f2f5f3" }
+      ];
+      for (var i = 0; i < boards.length; i++) {
+        var b = boards[i];
+        ctx.fillStyle = "#d8c69d"; ctx.fillRect(b.x, b.y, 170, 88);
+        ctx.fillStyle = "#18252a"; ctx.fillRect(b.x + 10, b.y + 10, 52, 42);
+        ctx.fillStyle = b.color; ctx.beginPath(); ctx.ellipse(b.x + 36, b.y + 31, 22, 9, 0, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = "#18252a"; ctx.font = "700 12px Arial"; ctx.textAlign = "left"; ctx.fillText(b.title, b.x + 72, b.y + 31);
+        ctx.font = "10px Arial"; ctx.fillText("MARINE LIFE", b.x + 72, b.y + 49);
+      }
+      ctx.fillStyle = "rgba(232,250,246,.8)"; ctx.font = "700 15px Arial"; ctx.textAlign = "center";
+      ctx.fillText("PIPE NETWORK  ->  SECOND OUTLET", innerWidth / 2, 42);
+      ctx.font = "12px Arial"; ctx.fillText("W: leave pipe at the entrance", innerWidth / 2, innerHeight - 28);
+    }
+
+    function startAudio() {
+      if (audioCtx) return;
+      var AudioCtor = window.AudioContext || window.webkitAudioContext;
+      if (!AudioCtor) return;
+      audioCtx = new AudioCtor();
+      swimGain = audioCtx.createGain();
+      swimFilter = audioCtx.createBiquadFilter();
+      swimFilter.type = "lowpass";
+      swimFilter.frequency.value = 720;
+      var noiseBuffer = audioCtx.createBuffer(1, audioCtx.sampleRate * 2, audioCtx.sampleRate);
+      var noiseData = noiseBuffer.getChannelData(0);
+      for (var ni = 0; ni < noiseData.length; ni++) noiseData[ni] = Math.random() * 2 - 1;
+      swimNoise = audioCtx.createBufferSource();
+      swimNoise.buffer = noiseBuffer;
+      swimNoise.loop = true;
+      swimGain.gain.value = 0;
+      swimNoise.connect(swimFilter); swimFilter.connect(swimGain); swimGain.connect(audioCtx.destination); swimNoise.start();
+    }
+
+    function updateAudio() {
+      if (!audioCtx || !swimGain || !swimFilter) return;
+      var tailPulse = Math.pow(Math.abs(Math.sin(player.tail)), .72);
+      var motionMix = Math.min(1, player.speedMS / 8.5);
+      var waterPulse = .18 + tailPulse * (.32 + motionMix * .5);
+      swimGain.gain.value = player.dead ? 0 : Math.min(.032, .002 + waterPulse * .022);
+      swimFilter.frequency.value = 170 + tailPulse * 190 + motionMix * 80;
+    }
+
+    function playBiteSound() {
+      if (!audioCtx) return;
+      var now = audioCtx.currentTime;
+      var hit = audioCtx.createOscillator();
+      var body = audioCtx.createOscillator();
+      var gain = audioCtx.createGain();
+      hit.type = "square"; body.type = "triangle";
+      hit.frequency.setValueAtTime(150, now); hit.frequency.exponentialRampToValueAtTime(62, now + .12);
+      body.frequency.setValueAtTime(78, now); body.frequency.exponentialRampToValueAtTime(38, now + .2);
+      gain.gain.setValueAtTime(.0001, now); gain.gain.exponentialRampToValueAtTime(.075, now + .008); gain.gain.exponentialRampToValueAtTime(.0001, now + .24);
+      hit.connect(gain); body.connect(gain); gain.connect(audioCtx.destination);
+      hit.start(now); body.start(now); hit.stop(now + .25); body.stop(now + .25);
+    }
+
+    function render() {
+      if (insideAquariumPipe) {
+        drawPipeInterior();
+      } else {
+        drawWater();
+        fish.sort(function (a, b) { return a.length - b.length; });
+        for (var i = 0; i < fish.length; i++) drawFish(fish[i]);
+        for (var bp = 0; bp < bossProjectiles.length; bp++) drawBossProjectile(bossProjectiles[bp]);
+        for (var b = 0; b < bosses.length; b++) drawBoss(bosses[b]);
+        for (var o = 0; o < orcas.length; o++) drawOrca(orcas[o]);
+        for (var p = 0; p < projectiles.length; p++) drawProjectile(projectiles[p]);
+        for (var bp = 0; bp < boatProjectiles.length; bp++) drawProjectile(boatProjectiles[bp]);
+        for (var it = 0; it < wreckItems.length; it++) drawItem(wreckItems[it]);
+      }
+      drawShark();
+      updateAudio();
+      speedEl.textContent = (player.speedMS * mphPerMS).toFixed(2) + " MPH";
+      lengthEl.textContent = player.length.toFixed(2) + " M";
+      healthFill.style.width = clamp(player.health / 5, 0, 1) * 100 + "%";
+      energyFill.style.width = player.energy * 100 + "%";
+      modeEl.textContent = (view === "side" ? "SIDE VIEW" : "SCOUT VIEW") + " - " + player.length.toFixed(2) + "M";
+      if (player.dead) {
+        deathCause.textContent = deathReasonText(player.deathReason);
+        death.style.display = "grid";
+      } else death.style.display = "none";
+      drawBossHud();
+    }
+
+    function deathReasonText(reason) {
+      if (reason === "BAIT HOOKED") return "You were caught by the fishing boat bait.";
+      if (reason === "FISHING BOAT HARPOON") return "You were hit by a fishing boat harpoon.";
+      if (reason === "AQUARIUM NET") return "You were caught by the aquarium rescue net.";
+      if (reason === "SEA LION LEAP") return "A California sea lion slammed into you.";
+      if (reason === "ORCA IMPACT") return "An orca struck you with a powerful impact.";
+      return "A dangerous predator defeated you.";
+    }
+
+    function loop(now) {
+      var dt = Math.min(.033, (now - last) / 1000);
+      last = now;
+      if (started && !player.dead) {
+        time += dt;
+        updatePlayer(dt);
+        updateFish(dt);
+        updateShore(dt);
+        updateBoatProjectiles(dt);
+        updateOrcas(dt);
+        updateBosses(dt);
+        updateProjectiles(dt);
+      }
+      render();
+      requestAnimationFrame(loop);
+    }
+
+    addEventListener("resize", resize);
+    addEventListener("mousemove", function (e) { mouse.x = e.clientX; mouse.y = e.clientY; });
+    addEventListener("mousedown", function (e) {
+      if (e.button === 0) leftDown = true;
+      if (e.button === 2) rightDown = true;
+    });
+    addEventListener("mouseup", function (e) {
+      if (e.button === 0) { leftDown = false; leftReleased = true; }
+      if (e.button === 2) rightDown = false;
+    });
+    addEventListener("keydown", function (e) {
+      if (e.key && e.key.toLowerCase() === "q") view = view === "side" ? "top" : "side";
+      if (e.key && e.key.toLowerCase() === "w") useOrPickItem();
+      if (e.key && e.key.toLowerCase() === "a") dropHeldItem();
+    });
+    canvas.addEventListener("contextmenu", function (e) { e.preventDefault(); });
+    document.getElementById("startBtn").addEventListener("click", function () {
+      start.className = "hidden";
+      started = true;
+      startAudio();
+    });
+    restartBtn.addEventListener("click", function () {
+      resetWorld();
+      time = 0;
+      started = true;
+      death.style.display = "none";
+      startAudio();
+    });
+    resize();
+    resetWorld();
+    requestAnimationFrame(loop);
+  })();
+  </script>
+</body>
+</html>
